@@ -2,7 +2,7 @@
 
 Language: **English (EN)** · [한국어 README (KO)](README.ko.md)
 
-Release: **v0.5.0**
+Release: **v0.5.1**
 
 A `llm-wiki` template: drop in paper PDFs and get **parsed text, quotation-grounded summary cards, a linked wiki, a bibliography and a static site**. You can then search that database **from any research project folder**. This repository contains no papers or summary records.
 
@@ -132,6 +132,10 @@ python scripts/release_check.py           # maintainers: audit before publishing
 [Setup and tools](docs/research-tools-setup.md) · [Project workflow](docs/project-workflow.md) · [Metadata verification](docs/metadata-verification.md) · [Publish your wiki](docs/publish-your-wiki.md) · [Figures](docs/figures.md) · [Scheduled checks](docs/scheduled-checks.md) · [Changelog](docs/changelog.md)
 
 ## Releases
+
+### v0.5.1
+
+- Fixed: QC reported broken links from backup copies under `logs/`.
 
 ### v0.5.0
 

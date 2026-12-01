@@ -1,5 +1,10 @@
 # Technical change log
 
+## 2026-12-01: v0.5.1 QC ignores logs/
+
+- QC no longer reads Markdown under `logs/`: backup copies there were reported as broken links.
+- `pytest.ini` limits test collection to `tests/`, so copies under `logs/` are not collected.
+
 ## 2026-12-01: v0.5.0 theory and method zones, figure rights, scheduled checks, publishing your own wiki
 
 - New synthesis categories `theories` and `methods` with introductions and page

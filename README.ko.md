@@ -2,7 +2,7 @@
 
 Language: [English README (EN)](README.md) · **한국어 (KO)**
 
-Release: **v0.5.0**
+Release: **v0.5.1**
 
 논문 PDF를 넣으면 **원문, 근거가 달린 요약카드, 연결된 위키, 참고문헌, 정적 웹**이 만들어지는 `llm-wiki` 템플릿입니다. 그리고 **어느 연구 프로젝트 폴더에서든** 그 DB를 찾아 쓸 수 있습니다. 이 저장소에는 논문이나 요약 기록이 들어 있지 않습니다.
 
@@ -132,6 +132,10 @@ python scripts/build_html_site.py --output wiki-site
 [설치와 도구](docs/research-tools-setup.md) · [프로젝트 작업 흐름](docs/project-workflow.md) · [서지 검증](docs/metadata-verification.md) · [내 위키 공개](docs/publish-your-wiki.md) · [그림](docs/figures.md) · [예약 점검](docs/scheduled-checks.md) · [기술 변경 이력](docs/changelog.md)
 
 ## 릴리스 기록
+
+### v0.5.1
+
+- 수정: `logs/` 아래 백업 사본 때문에 QC가 깨진 링크를 보고하던 문제.
 
 ### v0.5.0
 

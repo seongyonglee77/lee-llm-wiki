@@ -132,7 +132,8 @@ def qc_report(root: Path, write: bool = True) -> dict:
             if not any(f"../wiki/{category}/" in related_section for category in ("overviews", "concepts")):
                 issues.append({"record_id": data.get("record_id", f"paper:{card.stem}"), "type": "incomplete_synthesis_links", "missing_categories": ["overviews_or_concepts"]})
     issues.extend({"type": "figure_record", "message": item} for item in figure_check(root))
-    markdown_files = list(root.rglob("*.md"))
+    # logs/ holds manifests, check reports and backups: old copies there are not wiki pages.
+    markdown_files = [p for p in root.rglob("*.md") if p.relative_to(root).parts[0] not in ("logs", ".git")]
     targets = {p.resolve().with_suffix("") for p in markdown_files}
     for page in markdown_files:
         text = page.read_text(encoding="utf-8")

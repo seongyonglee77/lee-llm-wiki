@@ -33,6 +33,13 @@ class HealthCheckTests(unittest.TestCase):
         self.assertEqual(snapshot(self.root), before, "qc/ and everything else stay untouched")
         self.assertEqual(len(list((self.root / "logs" / "checks").glob("*_full.md"))), 1)
 
+    def test_backups_under_logs_are_not_checked_as_wiki_pages(self):
+        backup = self.root / "logs" / "backup-20260101" / "wiki"
+        backup.mkdir(parents=True)
+        (backup / "index.md").write_text(chr(10).join(["# Old", "", "[[concepts/index|Concepts]]", ""]), encoding="utf-8")
+        issues = health_check.qc_report(self.root, write=False)["issues"]
+        self.assertEqual([i for i in issues if i["type"] == "broken_wikilink"], [])
+
     @unittest.skipUnless(shutil.which("git"), "git is not installed")
     def test_tracked_full_text_with_a_remote_is_reported_as_high(self):
         (self.root / "sources" / "paper.md").write_text("full text", encoding="utf-8")

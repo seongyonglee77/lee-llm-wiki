@@ -1,0 +1,17 @@
+{
+  "llm_wiki_root": ".",
+  "paper_language": "en",
+  "paper_language_name": "English",
+  "wiki_language": "en",
+  "wiki_language_name": "English",
+  "publication_profile": "public-summary-only",
+  "publish_pdfs": false,
+  "search_paths": [
+    "indexes",
+    "wiki",
+    "cards",
+    "sources"
+  ],
+  "canonical_ingest_handoff": "Place approved PDFs in inbox/ locally and run scripts/ingest_batch.py from the repository root.",
+  "secrets_policy": "Do not store API keys, credentials, or original PDFs in this repository."
+}

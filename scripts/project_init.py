@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -278,6 +279,58 @@ def apply_plan(project_root: Path, db_root: Path, folders: list[str], profile: s
     return build_plan(project_root, db_root, folders, profile)
 
 
+REBIND_FILES = ("AGENTS.md", "GEMINI.md", "PROJECT.md", CONFIG_FILE)
+DB_BLOCK = re.compile(r"Shared llm-wiki database[^\n]*\n\s*\n```text\n(?P<path>[^\n]+)\n```")
+
+
+def bound_db(project_root: Path) -> str:
+    """The database path this project was initialized with."""
+    config = load_existing_config(safe_child(project_root, CONFIG_FILE))
+    if config:
+        return config["db_root"]
+    agents = safe_child(project_root, "AGENTS.md")
+    if agents.is_file():
+        match = DB_BLOCK.search(agents.read_text(encoding="utf-8-sig").replace("\r\n", "\n"))
+        if match:
+            return match.group("path").strip()
+    raise InitError("This project does not record a database path; run the initializer without --rebind.")
+
+
+def rebind(project_root: Path, db_root: Path, apply: bool, backup_root: Path | None = None) -> dict[str, Any]:
+    """Point an initialized project at the database's new location. Only the old path string changes."""
+    old = bound_db(project_root)
+    new = str(db_root)
+    result: dict[str, Any] = {"rebind": True, "old_db_root": old, "new_db_root": new,
+                              "old_db_still_exists": Path(old).is_dir(), "changes": [], "applied": apply}
+    if portable_resolve(old, project_root) == db_root:
+        return result
+    pairs = list(dict.fromkeys([(old, new), (old.replace("\\", "/"), db_root.as_posix()),
+                                (json.dumps(old, ensure_ascii=False)[1:-1], json.dumps(new, ensure_ascii=False)[1:-1])]))
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    keep = (backup_root or Path.home() / ".rch" / "retired") / f"rebind-{stamp}" / project_root.name
+    for name in REBIND_FILES:
+        path = safe_child(project_root, name)
+        if not path.is_file():
+            continue
+        raw = path.read_bytes()
+        updated, count = raw, 0
+        for before, after in pairs:
+            found = updated.count(before.encode("utf-8"))
+            if found:
+                updated = updated.replace(before.encode("utf-8"), after.encode("utf-8"))
+                count += found
+        if not count:
+            continue
+        result["changes"].append({"file": name, "replacements": count})
+        if apply:
+            keep.mkdir(parents=True, exist_ok=True)
+            (keep / name).write_bytes(raw)
+            path.write_bytes(updated)
+    if apply and result["changes"]:
+        result["previous_files_kept_in"] = str(keep)
+    return result
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", default=".", help="Project directory to initialize; defaults to cwd.")
@@ -286,6 +339,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     extent = parser.add_mutually_exclusive_group()
     extent.add_argument("--literature", action="store_true", help="Also create project-config.json, needed by the literature tools.")
     extent.add_argument("--full", action="store_true", help="Create the complete set: all project files and citation-packets/, drafts/, outlines/.")
+    parser.add_argument("--rebind", action="store_true",
+                        help="The database folder moved: replace its old path in this project's files. Preview without --apply.")
     parser.add_argument("--apply", action="store_true", help="Create files and directories. Without this, print preview JSON only.")
     return parser.parse_args(argv)
 
@@ -298,6 +353,9 @@ def main(argv: list[str] | None = None) -> int:
         db_root = portable_resolve(args.db_root, cwd)
         validate_db_root(db_root)
         require_not_inside_db(project_root, db_root)
+        if args.rebind:
+            print(json.dumps(rebind(project_root, db_root, args.apply), indent=2, ensure_ascii=False))
+            return 0
         profile = "full" if args.full else "literature" if args.literature else "core"
         if args.apply:
             plan = apply_plan(project_root, db_root, args.folder, profile)

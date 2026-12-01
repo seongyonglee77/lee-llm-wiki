@@ -7,6 +7,8 @@ description: Search my llm-wiki research DB, my other research project folders (
 
 DB root: `{{DB_ROOT}}`. Search code: `{{DB_ROOT}}/scripts/db_research.py` (Python 3.10+, standard library only). Use `python` on Windows and `python3` on WSL, Linux and macOS. Per-computer settings (DB, workspaces, projects): `~/.rch/search.json`. If the DB path above does not exist on this computer, run `doctor` and use the configured path; never guess another DB.
 
+If a path above does not exist on this computer, the database folder was moved or is not set up here. Do not guess another folder: ask the user to open their llm-wiki folder in this agent and say “설치해 줘” (set it up).
+
 ## Choose the zones
 
 | The user asks about | Command |

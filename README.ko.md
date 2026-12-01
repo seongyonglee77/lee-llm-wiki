@@ -2,7 +2,7 @@
 
 Language: [English README (EN)](README.md) · **한국어 (KO)**
 
-Release: **v0.4.0**
+Release: **v0.4.1**
 
 논문 PDF를 넣으면 **원문, 근거가 달린 요약카드, 연결된 위키, 참고문헌, 정적 웹**이 만들어지는 `llm-wiki` 템플릿입니다. 그리고 **어느 연구 프로젝트 폴더에서든** 그 DB를 찾아 쓸 수 있습니다. 이 저장소에는 논문이나 요약 기록이 들어 있지 않습니다.
 
@@ -21,6 +21,8 @@ Release: **v0.4.0**
 ```text
 이 폴더를 설치해 줘. 내가 정해야 하는 것은 하나씩 물어봐.
 ```
+
+**경로는 직접 적지 않습니다.** 폴더를 어디에 두든, 설치하면 `db-research`, `project-init` 등 선택한 스킬이 그 폴더를 가리킵니다. 설치하기 전에는 아무것도 설치되지 않으며, 폴더를 열면 AI가 설치가 필요하다고 알려 줍니다. 나중에 폴더를 옮기면 새 위치에서 같은 말을 다시 하면 됩니다.
 
 AI는 [AGENTS.md](AGENTS.md)의 설치 절차를 따라 다음을 묻습니다: DB 위치 확인, 설치할 도구(Claude Code, Codex, GJC), 설치할 스킬, 논문·위키 언어, 검색에 포함할 내 연구 폴더(선택). 미리보기를 보여 준 뒤 승인하면 설치합니다. 설치한 컴퓨터의 DB 경로는 `AGENTS.md` 끝의 **Local installation** 칸과 `~/.rch/search.json`에 기록됩니다.
 
@@ -100,6 +102,8 @@ python scripts/db_research.py all "teacher agency generative AI" "teacher autono
 
 ## 직접 명령 (참고)
 
+**중복 논문은 ingest하지 않습니다.** PDF를 `inbox/`에 넣고 "inbox에 중복이 있는지 확인해 줘"라고 말합니다. 기존 논문(같은 파일, DOI, 제목, 매우 비슷한 제목)과 함께 대기 중인 다른 파일까지 비교합니다. ingest할 때도 파싱 전·후에 다시 검사하고, 걸린 파일은 `inbox/`에 남깁니다. '중복 가능'은 다른 논문이라고 사용자가 정한 뒤에만 넣습니다. 책의 한 장처럼 제목 페이지가 없는 PDF는 같은 파일일 때만 알아볼 수 있습니다. 명령은 `python scripts/check_inbox.py`(읽기 전용)이며, 템플릿을 공개하기 전 점검은 `python scripts/release_check.py`입니다.
+
 ```bash
 python scripts/ingest_batch.py            # inbox/의 PDF 입수
 python scripts/rebuild_all.py             # 위키·연결·웹 다시 만들기
@@ -119,6 +123,13 @@ python scripts/build_html_site.py --output wiki-site
 [설치와 도구](docs/research-tools-setup.md) · [프로젝트 작업 흐름](docs/project-workflow.md) · [서지 검증](docs/metadata-verification.md) · [기술 변경 이력](docs/changelog.md)
 
 ## 릴리스 기록
+
+### v0.4.1
+
+- 수정: 새로 내려받은 폴더에서 첫 ingest가 `papers/`, `logs/`가 없어 중간에 멈추던 문제.
+- 수정: 같은 논문 두 파일을 한 번에 넣으면 둘 다 등록되던 문제. 파싱 전·후와 파일 사이에서 중복을 검사하고, ingest 없이 보고하는 `check_inbox.py`를 추가했습니다.
+- 수정: 설치가 스킬을 고친 뒤 오류로 멈출 수 있던 문제. 폴더를 옮겨도 `--force`가 필요 없고, `project_init.py --rebind`로 기존 프로젝트를 다시 연결합니다.
+- 공개 전 점검 `release_check.py` 추가.
 
 ### v0.4.0
 

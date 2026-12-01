@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -12,110 +11,74 @@ from build_html_site import build as build_html_site
 from build_indexes import build_indexes
 from build_registry import build_registry
 from build_wiki import build_wiki
+from duplicates import existing_records, judge, known_files, quick_text, summarized_duplicate
 from export_refs_bib import export_refs
 from filename_normalizer import canonicalize_paths, extract_header_metadata
-from llm_wiki_common import add_root_arg, file_sha256, load_registry, read_yaml_md, utc_now, write_yaml_md
+from llm_wiki_common import add_root_arg, file_sha256, read_yaml_md, utc_now, write_yaml_md
 from parse_pdf import parse_pdf
 from qc_report import qc_report
 from verify_metadata import save_report, verification_result
 
-
-def known_hashes(root: Path) -> set[str]:
-    hashes = set()
-    for row in load_registry(root):
-        h = row.get("provenance", {}).get("source_hash")
-        if h:
-            hashes.add(h)
-    return hashes
+FOLDERS = ("inbox", "papers", "sources", "cards", "logs", "qc", "indexes", "registry", "wiki")
 
 
-def normalized_text(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "", value.casefold())
+def ensure_folders(root: Path) -> None:
+    """A fresh download has no papers/ or logs/ because git does not keep empty folders."""
+    for name in FOLDERS:
+        (root / name).mkdir(parents=True, exist_ok=True)
 
 
-def normalized_doi(value: str) -> str:
-    match = re.search(r"10\.\d{4,9}/[^\s<>\]\[\"']+", value.casefold())
-    return match.group(0).rstrip(".,;:)'") if match else ""
+def after_parse(pdf: Path, digest: str, source_body: str, records: list[dict]) -> dict:
+    """Second look with the parsed text, which also covers scanned PDFs."""
+    verdict = judge(pdf, digest, {"page1": source_body[:3000]}, records, {})
+    if verdict["verdict"] in ("duplicate", "possible_duplicate"):
+        return verdict
+    match = summarized_duplicate(pdf, source_body, records)
+    if not match:
+        return {"verdict": "new", "reason": "no_match"}
+    certain = match["match"] == "exact_title_in_parsed_text"
+    return {"verdict": "duplicate" if certain else "possible_duplicate",
+            "reason": "same_title" if certain else "existing_doi_later_in_text",
+            "existing_record_id": match["record_id"], "existing_title": match["title"],
+            "existing_summary_status": match["summary_status"]}
 
 
-def existing_records(root: Path) -> list[dict]:
-    """Return every identifiable card, including records awaiting summary.
-
-    An unsummarized shell is still a real bibliographic record. Excluding it
-    from duplicate detection allowed a second PDF with the same DOI to become
-    a second card merely because the first card had not reached summary yet.
-    """
-    records = []
-    for card_path in sorted((root / "cards").glob("*.md")):
-        data, _ = read_yaml_md(card_path)
-        status = (data.get("summary") or {}).get("status", data.get("status", "unsummarized"))
-        title = str(data.get("title", "")).strip()
-        doi = normalized_doi(str(data.get("doi", "")))
-        header_title = ""
-        source = root / "sources" / f"{card_path.stem}.md"
-        if (status != "summarized" or not doi) and source.is_file():
-            # A card that is not summarized yet has no DOI in its YAML.
-            header = extract_header_metadata(read_yaml_md(source)[1])
-            doi = doi or normalized_doi(str(header.get("doi", "")))
-            if header.get("title") != "Untitled Paper":
-                header_title = str(header.get("title", ""))
-        if not title and not doi:
-            continue
-        records.append({
-            "record_id": data.get("record_id", f"paper:{card_path.stem}"),
-            "stem": card_path.stem,
-            "title": title,
-            "normalized_title": normalized_text(title),
-            "normalized_header_title": normalized_text(header_title),
-            "doi": doi,
-            "summary_status": status,
-        })
-    return records
+def held_back(pdf: Path, verdict: dict) -> dict:
+    """The ingest result for a file that must not become a new record."""
+    if verdict["verdict"] == "possible_duplicate":
+        status = "possible_duplicate_hold"
+        step = f'Compare with the existing record. Only if it is a different work, run ingest_batch.py --allow "{pdf.name}".'
+    else:
+        if verdict["reason"] == "identical_file":
+            status = "duplicate"
+        elif verdict.get("existing_summary_status") == "summarized":
+            status = "duplicate_summarized"
+        else:
+            status = "duplicate_existing_incomplete"
+        step = "Not ingested. Continue the existing record; do not create a second card. The file stays in inbox until you remove it."
+    extra = {k: v for k, v in verdict.items() if k not in ("verdict", "reason")}
+    return {"file": str(pdf), "status": status, "reason": verdict["reason"], **extra, "next_step": step}
 
 
-def summarized_duplicate(pdf: Path, source_body: str, records: list[dict]) -> dict | None:
-    """Find high-confidence matches against all existing records."""
-    header = source_body[:12000]
-    candidate_title = normalized_text(str(extract_header_metadata(source_body).get("title", "")))
-    candidate_dois = {normalized_doi(match.group(0)) for match in re.finditer(r"10\.\d{4,9}/[^\s<>\]\[\"']+", header.casefold())}
-    for record in records:
-        if record["doi"] and record["doi"] in candidate_dois:
-            return {**record, "match": "doi_in_parsed_header"}
-        titles = (record["normalized_title"], record.get("normalized_header_title", ""))
-        if any(len(title) >= 18 and title == candidate_title for title in titles):
-            return {**record, "match": "exact_title_in_parsed_text"}
-    return None
-
-
-def ingest_one(root: Path, pdf: Path, hashes: set[str], existing: list[dict]) -> dict:
+def ingest_one(root: Path, pdf: Path, files: dict[str, str], records: list[dict], allow: bool = False) -> dict:
     staging = None
+    placed = None  # a parsed source written while the PDF is still in inbox
     try:
         h = file_sha256(pdf)
-        if h in hashes:
-            return {"file": str(pdf), "status": "duplicate", "reason": "source_hash already exists"}
+        # Check before parsing: a duplicate must never be ingested, and parsing is slow.
+        early = judge(pdf, h, quick_text(pdf), records, files)
+        if early["verdict"] in ("duplicate", "possible_duplicate") and (not allow or early["reason"] == "identical_file"):
+            return held_back(pdf, early)
         staging = tempfile.TemporaryDirectory(prefix=".ingest-stage-", dir=root)
         manifest = parse_pdf(pdf, root, out_dir=Path(staging.name), write_manifest=False)
         provisional_stem = manifest["stem"]
         source_path = root / manifest["source_path"]
         source_meta, source_body = read_yaml_md(source_path)
-        duplicate = summarized_duplicate(pdf, source_body, existing)
-        if duplicate:
+        late = after_parse(pdf, h, source_body, records)
+        if late["verdict"] != "new" and not allow:
             staging.cleanup()
             staging = None
-            duplicate_status = (
-                "duplicate_summarized"
-                if duplicate.get("summary_status") == "summarized"
-                else "duplicate_existing_incomplete"
-            )
-            return {
-                "file": str(pdf),
-                "status": duplicate_status,
-                "reason": duplicate["match"],
-                "existing_record_id": duplicate["record_id"],
-                "existing_title": duplicate["title"],
-                "existing_summary_status": duplicate.get("summary_status", "unsummarized"),
-                "next_step": "Continue the existing record; do not create a second card.",
-            }
+            return held_back(pdf, late)
         # Parse first, then normalize from the extracted first-page metadata. This
         # avoids a second full-document LLM read and gives all downstream layers
         # one canonical YYYY_Author_ShortTitle stem.
@@ -125,12 +88,16 @@ def ingest_one(root: Path, pdf: Path, hashes: set[str], existing: list[dict]) ->
             return {"file": str(pdf), "status": "failure", "reason": f"target PDF already exists: {target_pdf.name}"}
         source_path = root / "sources" / f"{stem}.md"
         source_path.parent.mkdir(parents=True, exist_ok=True)
+        if source_path.exists():
+            raise FileExistsError(f"parsed source already exists: {source_path.name}")
         staged_source.replace(source_path)
+        placed = source_path
         staging.cleanup()
         staging = None
         source_meta.update({"stem": stem, "record_id": f"paper:{stem}", "pdf_path": str(target_pdf.relative_to(root)), "source_path": str(source_path.relative_to(root))})
         write_yaml_md(source_path, source_meta, source_body)
         shutil.move(str(pdf), str(target_pdf))
+        placed = None
         manifest.update({"provisional_stem": provisional_stem, "stem": stem, "record_id": f"paper:{stem}", "pdf_path": str(target_pdf.relative_to(root)), "source_path": str(source_path.relative_to(root))})
         (root / "logs" / f"parse-{stem}.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         card = create_or_update_card(root, source_path)
@@ -149,20 +116,28 @@ def ingest_one(root: Path, pdf: Path, hashes: set[str], existing: list[dict]) ->
         export_refs(root, {record_id})
         qc_report(root)
         build_html_site(root, root / "wiki-site")
-        hashes.add(h)
         return {"file": str(target_pdf), "status": "needs_review", "parse_status": "success", "record_id": record_id, "stem": stem, "card": str(card.relative_to(root)), "wiki": str(wiki.relative_to(root)), "metadata_report": audit_path, "crossref_status": metadata_check["crossref"]["status"], "next_step": "Inspect the actual publisher page in a browser (optional aside-browser); include publisher_verification in summary evidence before fill_summary_cards.py."}
     except Exception as exc:
         if staging is not None:
             staging.cleanup()
+        if placed is not None and pdf.exists():
+            placed.unlink(missing_ok=True)  # leave nothing half-ingested behind
         return {"file": str(pdf), "status": "failure", "reason": str(exc)}
 
 
-def ingest_batch(root: Path) -> list[dict]:
-    inbox = root / "inbox"
-    pdfs = sorted(inbox.glob("*.pdf"))
-    hashes = known_hashes(root)
-    existing = existing_records(root)
-    results = [ingest_one(root, pdf, hashes, existing) for pdf in pdfs]
+def ingest_batch(root: Path, allow: frozenset[str] = frozenset()) -> list[dict]:
+    ensure_folders(root)
+    pdfs = sorted(p for p in (root / "inbox").glob("*") if p.is_file() and p.suffix.lower() == ".pdf")
+    files = known_files(root)
+    records = existing_records(root)
+    results = []
+    for pdf in pdfs:
+        result = ingest_one(root, pdf, files, records, pdf.name in allow)
+        results.append(result)
+        if result["status"] == "needs_review":
+            # The next file in this batch must be compared with this one too.
+            records = existing_records(root)
+            files = known_files(root)
     if not pdfs:
         build_registry(root)
         build_indexes(root)
@@ -177,9 +152,13 @@ def ingest_batch(root: Path) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     add_root_arg(parser)
+    parser.add_argument("--allow", action="append", default=[], metavar="FILE",
+                        help="Ingest this inbox file although it looks like a duplicate. Only after the user decides.")
     args = parser.parse_args()
     root = Path(args.root).resolve() if args.root else Path.cwd().resolve()
-    results = ingest_batch(root)
+    if not (root / "wiki-config.json").is_file():
+        parser.error(f"not an llm-wiki folder (no wiki-config.json): {root}")
+    results = ingest_batch(root, frozenset(args.allow))
     print(json.dumps(results, ensure_ascii=False, indent=2))
     return 1 if any(r["status"] == "failure" for r in results) else 0
 

@@ -115,11 +115,27 @@ class InstallResearchToolsTests(unittest.TestCase):
         self.assertEqual(data["exclude"], ["secret"])
         self.assertEqual(data["projects"], [{"id": "P-A", "path": "x"}])
 
-    def test_other_database_in_config_needs_force(self):
+    def remember_database(self, folder):
         (self.home / ".rch").mkdir()
-        (self.home / ".rch" / "search.json").write_text(json.dumps({"db_root": str(self.base / "elsewhere")}), encoding="utf-8")
+        (self.home / ".rch" / "search.json").write_text(json.dumps({"db_root": str(folder)}), encoding="utf-8")
+
+    def test_another_existing_database_needs_force_and_nothing_is_written(self):
+        other = self.base / "another db"
+        (other / "wiki").mkdir(parents=True)
+        (other / "cards").mkdir()
+        self.remember_database(other)
         with self.assertRaises(installer.InstallError):
             self.run_install()
+        self.assertEqual(list(self.home.rglob("SKILL.md")), [])
+        self.assertNotIn("local-install", (self.db / "AGENTS.md").read_text(encoding="utf-8"))
+        self.run_install(force=True)
+        self.assertEqual(Path(self.config()["db_root"]), self.db)
+
+    def test_a_moved_database_is_picked_up_without_force(self):
+        self.remember_database(self.base / "old place that is gone")
+        result = self.run_install()
+        self.assertEqual(Path(self.config()["db_root"]), self.db)
+        self.assertTrue(any("previous database folder not found" in a["action"] for a in result["actions"]))
 
     def test_home_cannot_be_a_workspace(self):
         with self.assertRaises(installer.InstallError):

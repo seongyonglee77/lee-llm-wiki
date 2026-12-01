@@ -1,5 +1,22 @@
 # Technical change log
 
+## 2026-12-01: v0.4.1 duplicate safety, moved folders, release check
+
+- `ingest_batch.py` creates `papers/`, `logs/` and other missing folders, and
+  removes a parsed source if the PDF cannot be moved. A fresh download could not
+  complete its first ingest before this.
+- New `scripts/duplicates.py` and `scripts/check_inbox.py`. Evidence: identical
+  file, DOI, title, very similar title, and agreement between waiting files.
+  Ingest checks before parsing, after parsing and again after every admitted file;
+  doubtful files are held until `--allow`.
+- The installer checks the saved database path before writing anything, switches
+  without `--force` when the old folder no longer exists, and `doctor` explains a
+  missing database. Skill texts say what to do when their path is gone.
+- `project_init.py --rebind` replaces only the old database path in a project and
+  keeps the previous files under `~/.rch/retired/`.
+- `AGENTS.md` asks the agent to offer setup when the folder is not set up yet.
+- New `scripts/release_check.py` for maintainers, with an optional private word list.
+
 ## 2026-12-01: v0.4.0 one search tool, clean template
 
 - Rename the configuration file to `wiki-config.json` and drop the settings and

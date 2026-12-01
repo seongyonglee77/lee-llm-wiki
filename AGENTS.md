@@ -13,6 +13,10 @@ This repository uses `wiki-config.json` with `publication_profile: public-summar
 - At setup, ask separately for the paper/card/source language and the wiki/synthesis language when either is unset. Offer English, Korean, or another specified language; never infer the choice from the model, operating-system locale, or chat language.
 - A paper record remains in its configured paper language; the navigation and explanatory synthesis layer follows its separately configured wiki language.
 
+## First-run check
+
+On your first reply in this folder, look for the “Local installation” block at the end of this file. If it has no line for this operating system, or the database root it records is not this folder, say so in one or two sentences in the user's language: the research skills (`db-research`, `project-init`) do not point at this folder yet. Offer to set it up (“설치해 줘”), then carry on with what the user asked. Never install without their agreement.
+
 ## Setup requests (“install this”, “설치해 줘”, “setup”)
 
 When the user asks you to set up this downloaded folder, do it for them. Do not hand them commands to type.
@@ -24,7 +28,7 @@ When the user asks you to set up this downloaded folder, do it for them. Do not 
 5. After the user agrees, repeat with `--apply`. The installer records this computer's database path in the “Local installation” block at the end of this file and in `~/.rch/search.json`.
 6. Verify with `python scripts/db_research.py doctor` and report the database path, installed skills and anything skipped. Existing skills the installer did not create are never replaced without `--force`; ask before using it.
 
-If the user moves the folder, run steps 4–6 again from the new location with `--force`.
+If the user moved the folder, run steps 4–6 again from the new location. `--force` is needed only when the old folder still exists. Then offer `project_init.py --rebind` for research projects that were bound to the old path.
 
 ## Startup
 
@@ -76,6 +80,8 @@ Every ingest, audit, correction, and refresh must resolve an exact `record_id` b
 From any folder, use the `db-research` skill (`scripts/db_research.py`). It is read-only, needs no server and ranks words rather than meaning: expand the question into several queries and re-rank candidates by reading their summaries. Search the web only when the user explicitly asks for external or current literature.
 
 ## Ingest Trigger
+
+**Duplicates first.** Before any ingest run `python scripts/check_inbox.py`; it reads only. A paper that is already in the DB must not be ingested again. Report every `duplicate`, `duplicate_in_inbox` and `possible_duplicate` file with the existing record it matches. `ingest_batch.py` repeats the check before parsing, after parsing and between files of the same batch, and holds those files in `inbox/`. Use `--allow "<file>"` only after the user decides that a held file is a different work. A PDF without a readable title page (for example a single book chapter) may be recognised only when it is the identical file.
 
 This repository-local `llm-wiki-ops` skill handles DB ingest and maintenance when the agent is operating in this DB root. It is not a general search workflow; use `db-research` for searching. A bare `ingest` request means every top-level PDF in this root's `inbox/`; if none exist, report that there is nothing to ingest and do not run an empty pipeline.
 

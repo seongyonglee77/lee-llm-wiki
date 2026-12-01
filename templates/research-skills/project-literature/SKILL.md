@@ -7,6 +7,8 @@ description: Record DB literature candidates in an initialized research project,
 
 Bound DB: `{{DB_ROOT}}`. Read project AGENTS.md and STATUS.md first, plus PROJECT.md and project-config.json when present. If project-config.json is missing and the request writes literature records, packets or a bibliography, add it with `scripts/project_init.py --project "<target>" --literature` (preview, then `--apply`). Never add it for a search-only request. Reject a different DB binding rather than silently switching. Read `{{DB_ROOT}}/docs/project-workflow.md` for record schema and CLI examples.
 
+If a path above does not exist on this computer, the database folder was moved or is not set up here. Do not guess another folder: ask the user to open their llm-wiki folder in this agent and say “설치해 줘” (set it up).
+
 Route only the requested operation; never force outline/draft/ingest:
 
 - Search only: use db-research, no project writes.

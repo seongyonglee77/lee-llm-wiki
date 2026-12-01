@@ -2,7 +2,7 @@
 
 Language: **English (EN)** · [한국어 README (KO)](README.ko.md)
 
-Release: **v0.4.0**
+Release: **v0.4.1**
 
 A `llm-wiki` template: drop in paper PDFs and get **parsed text, quotation-grounded summary cards, a linked wiki, a bibliography and a static site**. You can then search that database **from any research project folder**. This repository contains no papers or summary records.
 
@@ -22,6 +22,8 @@ A `llm-wiki` template: drop in paper PDFs and get **parsed text, quotation-groun
 Set up this folder for me. Ask me one question at a time for anything I need to decide.
 ```
 
+**Your paths are detected, not typed.** Wherever you put the folder, setup makes `db-research`, `project-init` and the other chosen skills point at it. Until you set it up, nothing is installed; the agent will remind you when you open the folder. If you move the folder later, say the same sentence again in the new place.
+
 The agent follows the setup procedure in [AGENTS.md](AGENTS.md): it confirms the database location, asks which agents (Claude Code, Codex, GJC) and skills to install, the paper and wiki languages, and optionally a research folder to include in search. It shows a preview and installs after you agree. The database path of each computer is recorded in the **Local installation** block of `AGENTS.md` and in `~/.rch/search.json`.
 
 To do it yourself, run this in a terminal and answer the questions:
@@ -37,7 +39,7 @@ python scripts/install_research_tools.py
 | `project-literature` | Candidates, selection, quotation checks, selected BibTeX | optional |
 | `llm-wiki-ops` | Ingest and rebuild in the DB folder | optional (the DB folder already has it in `.agents/skills/`) |
 
-Requirements: Python 3.10+. PDF ingest also needs PyYAML and Docling. Keep virtual environments and model caches **outside cloud-synced folders**. The installer does not replace skills it did not create unless you pass `--force`. If Windows and WSL share the folder, install once in each; paths are recorded per system.
+Requirements: Python 3.10+. PDF ingest also needs PyYAML and Docling. Keep virtual environments and model caches **outside cloud-synced folders**. The installer does not replace skills it did not create, and does not switch away from another database that still exists, unless you pass `--force`. If Windows and WSL share the folder, install once in each; paths are recorded per system.
 
 ## Using it by talking
 
@@ -99,11 +101,15 @@ Keep research projects **outside** the database. By default `project-init` creat
 ## Direct commands
 
 ```bash
-python scripts/ingest_batch.py            # admit PDFs from inbox/
+python scripts/check_inbox.py             # are the waiting PDFs already in the DB? (reads only)
+python scripts/ingest_batch.py            # admit PDFs from inbox/ (duplicates are held)
 python scripts/rebuild_all.py             # rebuild wiki, links and site
 python scripts/qc_report.py               # quality report
 python scripts/build_html_site.py --output wiki-site
+python scripts/release_check.py           # maintainers: audit before publishing this template
 ```
+
+**Duplicates are never ingested.** Drop PDFs in `inbox/` and ask *"check the inbox for duplicates"*. The check compares each file with the library (identical file, DOI, title, very similar title) and with the other waiting files. `ingest` repeats it before and after parsing and keeps held files in `inbox/`. A possible duplicate is ingested only after you say it is a different work. A PDF without a title page, such as a single book chapter, may be recognised only when it is the identical file.
 
 ## Publishing and copyright
 
@@ -117,6 +123,13 @@ python scripts/build_html_site.py --output wiki-site
 [Setup and tools](docs/research-tools-setup.md) · [Project workflow](docs/project-workflow.md) · [Metadata verification](docs/metadata-verification.md) · [Changelog](docs/changelog.md)
 
 ## Releases
+
+### v0.4.1
+
+- Fixed: the first ingest on a fresh download stopped half-way because `papers/` and `logs/` did not exist.
+- Fixed: two copies of one paper in the same batch both became records. Duplicate checks now run before parsing, after parsing and between files; new `check_inbox.py` reports them without ingesting.
+- Fixed: setup could rewrite skills and then stop with an error. Moving the folder no longer needs `--force`, and `project_init.py --rebind` reconnects existing projects.
+- New `release_check.py` audits the folder before publishing.
 
 ### v0.4.0
 

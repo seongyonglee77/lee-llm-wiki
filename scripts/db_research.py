@@ -841,7 +841,12 @@ def doctor(config_file: Path, config: dict[str, Any], explicit: str | None) -> d
              "registry_records": len(load_registry(root)), "status": "ready"}
         )
     except SearchError as exc:
-        report.update({"status": "no database", "reason": str(exc)})
+        report.update({
+            "status": "no database",
+            "reason": str(exc),
+            "fix": "The llm-wiki folder was moved or is not set up on this computer. Open that folder in your agent "
+                   "and ask it to set up, or run scripts/install_research_tools.py --apply from inside it.",
+        })
     report["registered_projects"] = [
         {"id": p["id"], "found": native_path(p["path"]).is_dir()} for p in registered_projects(config)
     ]

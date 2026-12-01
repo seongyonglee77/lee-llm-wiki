@@ -38,7 +38,17 @@ Each installed skill gets the database path in its text and a `binding.json`. No
 
 Install once in each operating system. Windows and WSL can point to the same synced database with their own paths. Restart or reload the agent, then ask it to run `db-research doctor`. The installer can show that files were written; it cannot prove that every app has reloaded its skill list.
 
-If you move the database, run the installer again from the new folder with `--force`.
+## New computer or moved folder
+
+- **First download:** open the folder in your agent and ask it to set up. The database path is the folder that contains the installer, so other users' paths work without editing anything.
+- **Moved folder:** run setup again from the new location. `--force` is needed only when the old folder still exists. Until then, installed skills tell you that the path is missing.
+- **Research projects** keep the database path they were created with. Update one with a preview first:
+
+  ```text
+  python "<database>/scripts/project_init.py" --project "<project folder>" --rebind
+  ```
+
+  Add `--apply` to write. Only the old path text changes, and the previous files are kept under `~/.rch/retired/`.
 
 ## db-research
 

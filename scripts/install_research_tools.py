@@ -183,6 +183,29 @@ def retire_former_skill(home: Path, client: str, name: str, apply: bool, actions
             shutil.move(str(folder), str(target))
 
 
+def looks_like_a_database(folder: Path) -> bool:
+    return (folder / "wiki").is_dir() and ((folder / "cards").is_dir() or (folder / "scripts").is_dir())
+
+
+def check_previous_database(home: Path, db_root: Path, force: bool, actions: list[dict[str, str]]) -> None:
+    """Run before anything is written: never switch away from another database that still exists."""
+    path = home / ".rch" / "search.json"
+    if not path.is_file():
+        return
+    try:
+        current = json.loads(read(path)).get("db_root")
+    except (json.JSONDecodeError, AttributeError) as exc:
+        raise InstallError(f"Fix or move the unreadable search config first: {path}: {exc}") from exc
+    if not current or Path(current).resolve() == db_root:
+        return
+    if not looks_like_a_database(Path(current)):
+        actions.append({"action": f"previous database folder not found, switching from it: {current}", "path": str(path)})
+    elif not force:
+        raise InstallError(
+            f"{path} points to another database that still exists ({current}). Nothing was changed. Use --force to switch."
+        )
+
+
 def write_search_config(
     home: Path, db_root: Path, workspaces: list[tuple[str, Path]], apply: bool, force: bool, actions: list[dict[str, str]]
 ) -> Path:
@@ -193,9 +216,6 @@ def write_search_config(
             config = json.loads(read(path))
         except json.JSONDecodeError as exc:
             raise InstallError(f"Fix or move the unreadable search config first: {path}: {exc}") from exc
-    current = config.get("db_root")
-    if current and Path(current).resolve() != db_root and not force:
-        raise InstallError(f"{path} already points to another database ({current}). Use --force to change it.")
     config["db_root"] = db_root.as_posix()
     kept = [w for w in config.get("workspaces", []) if isinstance(w, dict)]
     for identifier, folder in workspaces:
@@ -291,6 +311,7 @@ def install(
             raise InstallError("A workspace must be a research folder, not a home or drive root")
         checked.append((identifier, folder))
     actions: list[dict[str, str]] = []
+    check_previous_database(home, db_root, force, actions)
     for client in clients:
         for name in skills:
             install_skill(db_root, home, client, name, apply, force, actions)

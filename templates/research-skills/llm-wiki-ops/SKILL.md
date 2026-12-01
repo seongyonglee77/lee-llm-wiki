@@ -5,7 +5,7 @@ description: "Operate this llm-wiki DB: ingest inbox PDFs, maintain source-groun
 
 # llm-wiki Operations
 
-Bound database root: `{{DB_ROOT}}`. Run this skill only when the active workspace resolves to that exact database root; otherwise do not ingest or write and route to the `db-research` search skill or project workflow instead.
+Bound database root: `{{DB_ROOT}}`. Run this skill only when the active workspace resolves to that exact database root; otherwise do not ingest or write and route to the `db-search` search skill or project workflow instead.
 
 If a path above does not exist on this computer, the database folder was moved or is not set up here. Do not guess another folder: ask the user to open their llm-wiki folder in this agent and say “설치해 줘” (set it up).
 
@@ -22,7 +22,7 @@ Use this local router for natural-language llm-wiki operations in this root.
 - Before any ingest, run `python scripts/check_inbox.py` and report the result. Never ingest a `duplicate` or `duplicate_in_inbox` file; name the existing record. For `possible_duplicate`, show both titles and DOIs and let the user decide; use `ingest_batch.py --allow "<file>"` only after that decision. Never delete the inbox copy without asking.
 - `ingest`: discover inbox PDFs, parse, validate, admit a provisional stem, summarize, rekey all paper artifacts from final summary metadata to `YYYY_Author_ShortTitle`, then rebuild source/card/wiki, registry/indexes/refs.bib/QC and the final static `wiki-site/` presentation.
 - `tag theories and methods`: required for new papers and available for earlier ones; follow the theories and methods rule below.
-- `search`: use the `db-research` skill (or `scripts/db_research.py db`); inspect indexes, wiki, cards, then parsed sources when evidence requires it. Do not reread PDFs merely to verify summary pages.
+- `search`: use the `db-search` skill (or `scripts/db_search.py db`); inspect indexes, wiki, cards, then parsed sources when evidence requires it. Do not reread PDFs merely to verify summary pages.
 - `summarize`: prepare a temporary token-efficient view with `scripts/prepare_summary_input.py <source>` (the canonical source is never modified), read that parsed Markdown once, and prepare paper-specific evidence. Do not reopen or send the PDF for summary/page verification. Use a source page marker when the Markdown provides one; otherwise leave `page` blank and use `verification: source_text` for an exact source-text match. Then run `scripts/fill_summary_cards.py <source> --evidence <json>` for that exact record.
 - `audit`: write metadata/link/citation audit reports without silently changing cards or bibliography entries.
 - `draft`: use project AGENTS, citation packets, project bibliography, and citation verification.

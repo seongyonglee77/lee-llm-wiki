@@ -8,10 +8,10 @@ from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("db_research", ROOT / "scripts" / "db_research.py")
+SPEC = importlib.util.spec_from_file_location("db_search", ROOT / "scripts" / "db_search.py")
 rch = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
-sys.modules["db_research"] = rch
+sys.modules["db_search"] = rch
 SPEC.loader.exec_module(rch)
 
 

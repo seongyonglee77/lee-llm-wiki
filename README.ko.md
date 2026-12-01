@@ -2,14 +2,14 @@
 
 Language: [English README (EN)](README.md) · **한국어 (KO)**
 
-Release: **v0.6.0**
+Release: **v0.6.1**
 
 논문 PDF를 넣으면 **원문, 근거가 달린 요약카드, 연결된 위키, 참고문헌, 정적 웹**이 만들어지는 `llm-wiki` 템플릿입니다. 그리고 **어느 연구 프로젝트 폴더에서든** 그 DB를 찾아 쓸 수 있습니다. 이 저장소에는 논문이나 요약 기록이 들어 있지 않습니다.
 
 ```text
  PDF → inbox/ ─ ingest ─▶ sources/ ─▶ cards/ ─▶ wiki/ ─▶ indexes/ · refs.bib · qc/ · wiki-site/
                                          ▲
- 연구 프로젝트 ── db-research ─────────────┘   (읽기 전용: DB · 내 연구 폴더 · 요청하면 웹)
+ 연구 프로젝트 ── db-search ─────────────┘   (읽기 전용: DB · 내 연구 폴더 · 요청하면 웹)
 ```
 
 ## 빠른 시작: AI에게 말로 시키기
@@ -22,7 +22,7 @@ Release: **v0.6.0**
 이 폴더를 설치해 줘. 내가 정해야 하는 것은 하나씩 물어봐.
 ```
 
-**경로는 직접 적지 않습니다.** 폴더를 어디에 두든, 설치하면 `db-research`, `project-init` 등 선택한 스킬이 그 폴더를 가리킵니다. 설치하기 전에는 아무것도 설치되지 않으며, 폴더를 열면 AI가 설치가 필요하다고 알려 줍니다. 나중에 폴더를 옮기면 새 위치에서 같은 말을 다시 하면 됩니다.
+**경로는 직접 적지 않습니다.** 폴더를 어디에 두든, 설치하면 `db-search`, `project-init` 등 선택한 스킬이 그 폴더를 가리킵니다. 설치하기 전에는 아무것도 설치되지 않으며, 폴더를 열면 AI가 설치가 필요하다고 알려 줍니다. 나중에 폴더를 옮기면 새 위치에서 같은 말을 다시 하면 됩니다.
 
 AI는 [AGENTS.md](AGENTS.md)의 설치 절차를 따라 다음을 묻습니다: DB 위치 확인, 설치할 도구(Claude Code, Codex, GJC), 설치할 스킬, 논문·위키 언어, 검색에 포함할 내 연구 폴더(선택). 미리보기를 보여 준 뒤 승인하면 설치합니다. 설치한 컴퓨터의 DB 경로는 `AGENTS.md` 끝의 **Local installation** 칸과 `~/.rch/search.json`에 기록됩니다.
 
@@ -34,7 +34,7 @@ python scripts/install_research_tools.py
 
 | 스킬 | 하는 일 | 필수 여부 |
 |---|---|---|
-| `db-research` | DB, 내 연구 폴더, 웹(요청 시) 검색. 서버 불필요 | 권장 |
+| `db-search` | DB, 내 연구 폴더, 웹(요청 시) 검색. 서버 불필요 | 권장 |
 | `project-init` | 연구 프로젝트에 파일 3개를 만들고 DB 경로를 기록 | 선택 |
 | `project-literature` | 문헌 후보·채택·원문 인용 확인·선택 BibTeX | 선택 |
 | `llm-wiki-ops` | DB 폴더에서 ingest와 재생성 | 선택 (DB 폴더에는 이미 `.agents/skills/`에 있음) |
@@ -49,7 +49,7 @@ python scripts/install_research_tools.py
 |---|---|---|
 | DB 폴더 | `inbox에 있는 PDF를 ingest해 줘. 실패와 검토 필요 항목을 따로 알려 줘.` | 중복 검사 → 변환 → 서지 대조 → 인용 검증 요약 → 위키·색인 |
 | DB 폴더 | `QC를 돌리고 문제만 알려 줘. 아직 고치지 마.` | 품질 점검 |
-| 아무 폴더 | `내 DB에서 teacher agency와 생성형 AI 문헌을 찾아 줘.` | `db-research` |
+| 아무 폴더 | `내 DB에서 teacher agency와 생성형 AI 문헌을 찾아 줘.` | `db-search` |
 | 아무 폴더 | `내 연구 폴더에서 이 개념을 전에 어디에 썼는지 찾아 줘.` | 연구 폴더의 Markdown 검색 |
 | 아무 폴더 | `DB를 먼저 찾고, 웹에서 2024년 이후 문헌도 찾아 줘.` | DB + 학술 API, 설치돼 있으면 paper-search·Aside |
 | 프로젝트 폴더 | `이 프로젝트 표준 초기화해 줘.` | `AGENTS.md`, `CLAUDE.md`, `STATUS.md` |
@@ -68,11 +68,11 @@ python scripts/install_research_tools.py
 
 서지는 Crossref와 실제 출판사 페이지를 대조합니다([서지 검증](docs/metadata-verification.md)). `needs_review`/`verified`(확인 상태)와 `open`/`locked`(사람의 승인)는 별개이며, 잠긴 카드는 조용히 덮어쓰지 않습니다.
 
-## 검색: db-research
+## 검색: db-search
 
 ```bash
-python scripts/db_research.py doctor
-python scripts/db_research.py all "teacher agency generative AI" "teacher autonomy chatbot"
+python scripts/db_search.py doctor
+python scripts/db_search.py all "teacher agency generative AI" "teacher autonomy chatbot"
 ```
 
 | 구역 | 읽는 것 |
@@ -132,6 +132,11 @@ python scripts/build_html_site.py --output wiki-site
 [설치와 도구](docs/research-tools-setup.md) · [프로젝트 작업 흐름](docs/project-workflow.md) · [서지 검증](docs/metadata-verification.md) · [내 위키 공개](docs/publish-your-wiki.md) · [그림](docs/figures.md) · [예약 점검](docs/scheduled-checks.md) · [기술 변경 이력](docs/changelog.md)
 
 ## 릴리스 기록
+
+### v0.6.1
+
+- 검색 스킬 이름을 `db-search`로 바꿨습니다(스크립트 `scripts/db_search.py`). 설치를 다시 하면 설치 프로그램이 만들었던 `db-research`·`rch-search` 폴더는 `~/.rch/retired/`로 옮기고, 그 밖의 폴더는 건드리지 않습니다. 설정 `~/.rch/search.json`은 그대로입니다.
+- 직접 쓴 지침이나 권한 허용 규칙에 `db_research.py`가 있으면 `db_search.py`로 바꿉니다.
 
 ### v0.6.0
 

@@ -2,14 +2,14 @@
 
 Language: **English (EN)** · [한국어 README (KO)](README.ko.md)
 
-Release: **v0.6.0**
+Release: **v0.6.1**
 
 A `llm-wiki` template: drop in paper PDFs and get **parsed text, quotation-grounded summary cards, a linked wiki, a bibliography and a static site**. You can then search that database **from any research project folder**. This repository contains no papers or summary records.
 
 ```text
  PDF → inbox/ ─ ingest ─▶ sources/ ─▶ cards/ ─▶ wiki/ ─▶ indexes/ · refs.bib · qc/ · wiki-site/
                                          ▲
- research project ── db-research ─────────┘   (read-only: DB · your research folder · web on request)
+ research project ── db-search ─────────┘   (read-only: DB · your research folder · web on request)
 ```
 
 ## Quick start: ask your agent
@@ -22,7 +22,7 @@ A `llm-wiki` template: drop in paper PDFs and get **parsed text, quotation-groun
 Set up this folder for me. Ask me one question at a time for anything I need to decide.
 ```
 
-**Your paths are detected, not typed.** Wherever you put the folder, setup makes `db-research`, `project-init` and the other chosen skills point at it. Until you set it up, nothing is installed; the agent will remind you when you open the folder. If you move the folder later, say the same sentence again in the new place.
+**Your paths are detected, not typed.** Wherever you put the folder, setup makes `db-search`, `project-init` and the other chosen skills point at it. Until you set it up, nothing is installed; the agent will remind you when you open the folder. If you move the folder later, say the same sentence again in the new place.
 
 The agent follows the setup procedure in [AGENTS.md](AGENTS.md): it confirms the database location, asks which agents (Claude Code, Codex, GJC) and skills to install, the paper and wiki languages, and optionally a research folder to include in search. It shows a preview and installs after you agree. The database path of each computer is recorded in the **Local installation** block of `AGENTS.md` and in `~/.rch/search.json`.
 
@@ -34,7 +34,7 @@ python scripts/install_research_tools.py
 
 | Skill | What it does | |
 |---|---|---|
-| `db-research` | Search the DB, your research folder and, on request, the web. No server | recommended |
+| `db-search` | Search the DB, your research folder and, on request, the web. No server | recommended |
 | `project-init` | Create three files in a research project and record the DB path | optional |
 | `project-literature` | Candidates, selection, quotation checks, selected BibTeX | optional |
 | `llm-wiki-ops` | Ingest and rebuild in the DB folder | optional (the DB folder already has it in `.agents/skills/`) |
@@ -47,7 +47,7 @@ Requirements: Python 3.10+. PDF ingest also needs PyYAML and Docling. Keep virtu
 |---|---|---|
 | DB folder | `Ingest the PDFs in inbox. List failures and items needing review separately.` | duplicate check → parse → metadata comparison → quotation-checked summary → wiki and indexes |
 | DB folder | `Run QC and report problems only. Do not fix yet.` | quality check |
-| any folder | `Search my DB for teacher agency and generative AI.` | `db-research` |
+| any folder | `Search my DB for teacher agency and generative AI.` | `db-search` |
 | any folder | `Find where I wrote about this concept in my research folder.` | Markdown search of your research folder |
 | any folder | `Search the DB first, then the web for work since 2024.` | DB + scholarly APIs, plus paper-search and Aside if installed |
 | project | `Initialize this project with the standard template.` | `AGENTS.md`, `CLAUDE.md`, `STATUS.md` |
@@ -66,11 +66,11 @@ Every card has the same structure: **YAML → Quick Card → Structured Summary 
 
 Bibliographic data are compared with Crossref and the actual publisher page ([verification](docs/metadata-verification.md)). Verification status (`needs_review`, `verified`) and human approval (`open`, `locked`) are separate; locked cards are never silently overwritten.
 
-## Search: db-research
+## Search: db-search
 
 ```bash
-python scripts/db_research.py doctor
-python scripts/db_research.py all "teacher agency generative AI" "teacher autonomy chatbot"
+python scripts/db_search.py doctor
+python scripts/db_search.py all "teacher agency generative AI" "teacher autonomy chatbot"
 ```
 
 | Zone | What is read |
@@ -132,6 +132,11 @@ python scripts/release_check.py           # maintainers: audit before publishing
 [Setup and tools](docs/research-tools-setup.md) · [Project workflow](docs/project-workflow.md) · [Metadata verification](docs/metadata-verification.md) · [Publish your wiki](docs/publish-your-wiki.md) · [Figures](docs/figures.md) · [Scheduled checks](docs/scheduled-checks.md) · [Changelog](docs/changelog.md)
 
 ## Releases
+
+### v0.6.1
+
+- The search skill is now `db-search` (script `scripts/db_search.py`). Run setup again: the installer moves the `db-research` and `rch-search` folders it created to `~/.rch/retired/` and leaves any other folder alone. Settings stay in `~/.rch/search.json`.
+- If your own instructions or permission rules name `db_research.py`, change them to `db_search.py`.
 
 ### v0.6.0
 

@@ -26,7 +26,7 @@ Build a portable, llm-wiki-native research knowledge base that can be created in
 
 This document is self-contained. The folder in which the implementation agent is started is called `${ROOT}`. Do not hard-code a Windows drive, OneDrive path, WSL path, or provider-specific project path.
 
-The runtime contract supports both Windows native and WSL2. Each surface uses its own platform-native Python/Node environment, while the project Markdown root may be shared through a mounted folder. Agent skills, including `db-research`, must be installed in each agent runtime that will execute them; a Windows plugin install does not automatically install the WSL plugin.
+The runtime contract supports both Windows native and WSL2. Each surface uses its own platform-native Python/Node environment, while the project Markdown root may be shared through a mounted folder. Agent skills, including `db-search`, must be installed in each agent runtime that will execute them; a Windows plugin install does not automatically install the WSL plugin.
 
 ### 1.1 Independent paper and wiki language selection
 
@@ -57,7 +57,7 @@ create structure
   -> ingest one PDF
   -> verify the complete record
   -> enable batch ingest
-  -> install the db-research skill and initialize projects
+  -> install the db-search skill and initialize projects
 ```
 
 The current operating mode is manual ingest. Always-on monitoring, remote agents, Discord/Slack event handling, and scheduled assistants are later extensions, not prerequisites.
@@ -72,7 +72,7 @@ macOS must use its own macOS-native Python environment and package/cache locatio
 
 This PRD is self-contained and is the implementation authority. An implementation agent must not require any companion file, local drive path, or previous conversation to build the system.
 
-The design incorporates a source-to-wiki flow with parsed sources, synthesis links, verification evidence, audit reports, and explicit agent behavior. `db-research` is a read-only search layer, not a second canonical wiki.
+The design incorporates a source-to-wiki flow with parsed sources, synthesis links, verification evidence, audit reports, and explicit agent behavior. `db-search` is a read-only search layer, not a second canonical wiki.
 
 The repository may contain separate rationale or user-guide documents, but they are optional documentation only. They are not installation prerequisites and must not be treated as runtime dependencies.
 
@@ -701,9 +701,9 @@ Markdown draft + project references.bib + CSL
   -> docx with formatted in-text citations and References
 ```
 
-## 10. Search: db-research
+## 10. Search: db-search
 
-`db-research` is the only search tool of this system. `scripts/install_research_tools.py`
+`db-search` is the only search tool of this system. `scripts/install_research_tools.py`
 installs it as a global skill for the chosen agent clients, so it runs from any
 working directory. It needs no search server and no index files.
 
@@ -770,7 +770,7 @@ open 카드의 metadata를 점검하고 Crossref, OpenAlex, publisher/PDF 차이
 llm-wiki 안에서 이 연구 질문과 관련된 카드만 찾아 citation packet을 만들어 줘.
 이 citation packet과 project references.bib만 사용해서 Markdown 초안을 작성해 줘.
 초안의 citation key와 References를 검증해 줘.
-db-research 검색 결과 중 PDF가 있고 published paper인 후보만 llm-wiki ingest 대상으로 분류해 줘.
+db-search 검색 결과 중 PDF가 있고 published paper인 후보만 llm-wiki ingest 대상으로 분류해 줘.
 24시간 자동 ingest로 전환할 준비가 되었는지 점검해 줘. 실제 전환은 하지 마.
 ```
 
@@ -821,7 +821,7 @@ The implementation is complete only when all of the following pass:
 8. `open` metadata is audited but not silently locked; `locked` metadata is never silently overwritten.
 9. Crossref/OpenAlex disagreement is visible in the audit report.
 10. A draft containing an unknown `[@key]` fails citation verification.
-11. `db-research` searches from a project folder without writing any file.
+11. `db-search` searches from a project folder without writing any file.
 12. A single-paper correction changes only the targeted record and preserves non-target registry, index, QC, and `refs.bib` records.
 13. Audit-only work changes no card or bibliography entry, and a locked record changes only after explicit paper-specific user approval or direction.
 14. The system reports that monitoring and remote automation are future extensions rather than pretending they are active.

@@ -1,5 +1,12 @@
 # Technical change log
 
+## 2026-12-01: v0.6.1 search skill renamed to db-search
+
+- Skill `db-research` is now `db-search`; `scripts/db_research.py` and `tests/test_db_research.py` are now
+  `scripts/db_search.py` and `tests/test_db_search.py`; templates, installer, docs and agent instructions follow.
+- Installer: `RENAMED` lists both former names, and only folders the installer made are retired to `~/.rch/retired/`.
+  `~/.rch/search.json` is unchanged. No compatibility copy of the old script is kept: run setup again.
+
 ## 2026-12-01: v0.6.0 theories and methods at every ingest
 
 - `fill_summary_cards.py` requires `theories` and `methods` (or a reason for none) in the evidence JSON, verifies each

@@ -56,6 +56,8 @@ related:
   wiki: []
   overviews: [] # at least one of overviews/concepts is populated after final mapping
   concepts: [] # at least one of overviews/concepts is populated after final mapping
+  theories: [] # optional; theory pages this paper uses or tests
+  methods: [] # optional; method pages for its design or analysis
   projects: [] # optional; only when semantically relevant
   questions: [] # optional; only when semantically relevant
   supersedes: []
@@ -189,6 +191,6 @@ Explain how the authors interpret the findings or argument, what contribution an
 
 ## Related Synthesis Pages
 
-> The summary builder populates this section with links to the applicable `wiki/overviews/`, `wiki/concepts/`, `wiki/projects/`, and `wiki/questions/` pages. A summarized record must not remain a synthesis orphan.
+> The summary builder populates this section with links to the applicable `wiki/overviews/`, `wiki/concepts/`, `wiki/theories/`, `wiki/methods/`, `wiki/projects/`, and `wiki/questions/` pages. A summarized record must not remain a synthesis orphan.
 
 ## Related Links

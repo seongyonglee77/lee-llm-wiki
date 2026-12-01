@@ -39,6 +39,10 @@ logs/
 /sources 1.md
 /sources.md
 
+# Collected figure files stay on this computer. Only cleared copies go into wiki-site/figures/.
+figures/*
+!figures/.gitkeep
+
 # Parsed full text of other authors' papers: never publish.
 sources/*
 !sources/.gitkeep

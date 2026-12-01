@@ -2,7 +2,7 @@
 
 Language: **English (EN)** · [한국어 README (KO)](README.ko.md)
 
-Release: **v0.4.1**
+Release: **v0.5.0**
 
 A `llm-wiki` template: drop in paper PDFs and get **parsed text, quotation-grounded summary cards, a linked wiki, a bibliography and a static site**. You can then search that database **from any research project folder**. This repository contains no papers or summary records.
 
@@ -98,6 +98,13 @@ Keep research projects **outside** the database. By default `project-init` creat
 
 `CLAUDE.md` imports `@AGENTS.md` and `@STATUS.md`, and Codex reads `AGENTS.md` directly, so both tools can work in the same folder. See [project workflow](docs/project-workflow.md).
 
+## Theory and method pages, figures, scheduled checks
+
+- **Theories and methods:** `wiki/theories/` and `wiki/methods/` collect how your papers use a theory or a design. Say *"make a theory page for ... from the papers that use it"*.
+- **Figures:** collected figures stay on your computer. Only the ones **you** cleared (licence, evidence, your name) appear on the web, with source and licence. See [figures](docs/figures.md).
+- **Scheduled checks:** `health_check.py` reads the database and reports into `logs/checks/`, including full text that a push would publish. Preview the Windows schedule with `scripts/schedule_checks.ps1`; see [scheduled checks](docs/scheduled-checks.md).
+- **Your own website:** [publish your wiki](docs/publish-your-wiki.md).
+
 ## Direct commands
 
 ```bash
@@ -105,6 +112,8 @@ python scripts/check_inbox.py             # are the waiting PDFs already in the 
 python scripts/ingest_batch.py            # admit PDFs from inbox/ (duplicates are held)
 python scripts/rebuild_all.py             # rebuild wiki, links and site
 python scripts/qc_report.py               # quality report
+python scripts/health_check.py --full     # read-only check, report in logs/checks/
+python scripts/figures.py list            # collected figures and their publication rights
 python scripts/build_html_site.py --output wiki-site
 python scripts/release_check.py           # maintainers: audit before publishing this template
 ```
@@ -114,15 +123,22 @@ python scripts/release_check.py           # maintainers: audit before publishing
 ## Publishing and copyright
 
 - PDFs in `papers/` and `inbox/`, and **parsed full text in `sources/` and `wiki-site/sources/`, are git-ignored.** They are other people's copyrighted work; do not publish them.
-- Check quotations in cards and figures in wiki pages before publishing.
+- Check quotations in cards before publishing. Figures are published only after you clear them one by one ([figures](docs/figures.md)).
 - GitHub Pages deploys **only when you run it** (Actions → *Deploy research wiki* → Run workflow). Making a repository private does not make its Pages site private.
 - The Local installation block in `AGENTS.md` contains your paths. Remove it before publishing.
 
 ## Documents
 
-[Setup and tools](docs/research-tools-setup.md) · [Project workflow](docs/project-workflow.md) · [Metadata verification](docs/metadata-verification.md) · [Changelog](docs/changelog.md)
+[Setup and tools](docs/research-tools-setup.md) · [Project workflow](docs/project-workflow.md) · [Metadata verification](docs/metadata-verification.md) · [Publish your wiki](docs/publish-your-wiki.md) · [Figures](docs/figures.md) · [Scheduled checks](docs/scheduled-checks.md) · [Changelog](docs/changelog.md)
 
 ## Releases
+
+### v0.5.0
+
+- New theory and method zones in the wiki.
+- Collect figures and record publication rights; only figures you cleared are published.
+- A read-only check you can schedule; it warns when git would publish parsed full text.
+- Publish your own wiki without parsed full text (`--no-sources`, `release_check.py --site`).
 
 ### v0.4.1
 

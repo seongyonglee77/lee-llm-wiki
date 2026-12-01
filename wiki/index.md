@@ -4,6 +4,8 @@ This is the starting point for exploring the public wiki template.
 
 - [[concepts/index|Concepts]]
 - [[overviews/index|Overview]]
+- [[theories/index|Theories]]
+- [[methods/index|Methods]]
 - [[projects/index|Projects]]
 - [[questions/index|Questions]]
 

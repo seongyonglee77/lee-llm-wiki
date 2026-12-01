@@ -1,5 +1,24 @@
 # Technical change log
 
+## 2026-12-01: v0.5.0 theory and method zones, figure rights, scheduled checks, publishing your own wiki
+
+- New synthesis categories `theories` and `methods` with introductions and page
+  templates. They are optional links; a rebuild creates the folders in older
+  databases. QC flags empty pages in every synthesis zone.
+- New `scripts/figures.py` and `registry/figures.json`. Collected images stay in
+  git-ignored `figures/`; each starts `unchecked`. `cleared` requires a licence,
+  evidence, a checker's name and the unchanged file. The site build copies only
+  cleared figures, with source and licence, and removes withdrawn ones.
+  `release_check.py` refuses images without a cleared record. `![[figure:ID]]`
+  places a figure; QC reports unknown ids and inconsistent records.
+- New `scripts/health_check.py`, a read-only check that writes only to
+  `logs/checks/`, reports tracked full text with a configured remote as HIGH, and
+  never rewrites `qc/` (`qc_report(root, write=False)`).
+  `scripts/schedule_checks.ps1` previews, registers and removes Windows tasks;
+  `docs/scheduled-checks.md` gives cron lines for macOS and Linux.
+- Publishing your own wiki: `build_html_site.py --no-sources`,
+  `release_check.py --site` and `docs/publish-your-wiki.md`.
+
 ## 2026-12-01: v0.4.1 duplicate safety, moved folders, release check
 
 - `ingest_batch.py` creates `papers/`, `logs/` and other missing folders, and

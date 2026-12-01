@@ -2,7 +2,7 @@
 
 Language: [English README (EN)](README.md) · **한국어 (KO)**
 
-Release: **v0.4.1**
+Release: **v0.5.0**
 
 논문 PDF를 넣으면 **원문, 근거가 달린 요약카드, 연결된 위키, 참고문헌, 정적 웹**이 만들어지는 `llm-wiki` 템플릿입니다. 그리고 **어느 연구 프로젝트 폴더에서든** 그 DB를 찾아 쓸 수 있습니다. 이 저장소에는 논문이나 요약 기록이 들어 있지 않습니다.
 
@@ -100,6 +100,13 @@ python scripts/db_research.py all "teacher agency generative AI" "teacher autono
 
 `CLAUDE.md`는 `@AGENTS.md`, `@STATUS.md`를 불러오고 Codex는 `AGENTS.md`를 직접 읽으므로 같은 폴더를 두 도구로 쓸 수 있습니다. 자세한 절차: [프로젝트 작업 흐름](docs/project-workflow.md).
 
+## 이론·방법론 페이지, 그림, 예약 점검
+
+- **이론·방법론:** `wiki/theories/`, `wiki/methods/`에 내 논문들이 이론과 방법을 어떻게 썼는지 모읍니다. "이 이론을 쓴 논문들로 이론 페이지를 만들어 줘"라고 말합니다.
+- **그림:** 모은 그림은 내 컴퓨터에만 남습니다. **내가** 라이선스와 근거를 확인해 이름을 남긴 그림만 출처·라이선스와 함께 웹에 나옵니다. [그림 안내](docs/figures.md)
+- **예약 점검:** `health_check.py`는 DB를 읽기만 하고 `logs/checks/`에 보고합니다. push하면 공개될 원문도 알려 줍니다. Windows 예약은 `scripts/schedule_checks.ps1`로 먼저 미리보기합니다. [예약 점검](docs/scheduled-checks.md)
+- **내 웹사이트:** [내 위키 공개하기](docs/publish-your-wiki.md)
+
 ## 직접 명령 (참고)
 
 **중복 논문은 ingest하지 않습니다.** PDF를 `inbox/`에 넣고 "inbox에 중복이 있는지 확인해 줘"라고 말합니다. 기존 논문(같은 파일, DOI, 제목, 매우 비슷한 제목)과 함께 대기 중인 다른 파일까지 비교합니다. ingest할 때도 파싱 전·후에 다시 검사하고, 걸린 파일은 `inbox/`에 남깁니다. '중복 가능'은 다른 논문이라고 사용자가 정한 뒤에만 넣습니다. 책의 한 장처럼 제목 페이지가 없는 PDF는 같은 파일일 때만 알아볼 수 있습니다. 명령은 `python scripts/check_inbox.py`(읽기 전용)이며, 템플릿을 공개하기 전 점검은 `python scripts/release_check.py`입니다.
@@ -108,21 +115,30 @@ python scripts/db_research.py all "teacher agency generative AI" "teacher autono
 python scripts/ingest_batch.py            # inbox/의 PDF 입수
 python scripts/rebuild_all.py             # 위키·연결·웹 다시 만들기
 python scripts/qc_report.py               # 품질 점검
+python scripts/health_check.py --full     # 읽기 전용 점검, 보고는 logs/checks/
+python scripts/figures.py list            # 모은 그림과 게시 권리
 python scripts/build_html_site.py --output wiki-site
 ```
 
 ## 공개와 저작권
 
 - `papers/`, `inbox/`의 PDF와 **변환 원문 `sources/`, `wiki-site/sources/`는 Git에서 제외**합니다. 다른 사람의 저작물이므로 게시하지 마세요.
-- 카드의 인용문과 위키의 그림도 공개 전에 확인하세요.
+- 카드의 인용문은 공개 전에 확인하세요. 그림은 하나씩 권리를 확인한 것만 게시됩니다([그림 안내](docs/figures.md)).
 - GitHub Pages 배포는 **자동이 아니라 직접 실행할 때만** 됩니다(Actions → *Deploy research wiki* → Run workflow). 저장소를 비공개로 바꿔도 Pages 사이트가 비공개가 되는 것은 아닙니다.
 - `AGENTS.md`의 Local installation 칸에는 내 컴퓨터 경로가 들어갑니다. 공개 저장소에 올리기 전에 지우세요.
 
 ## 문서
 
-[설치와 도구](docs/research-tools-setup.md) · [프로젝트 작업 흐름](docs/project-workflow.md) · [서지 검증](docs/metadata-verification.md) · [기술 변경 이력](docs/changelog.md)
+[설치와 도구](docs/research-tools-setup.md) · [프로젝트 작업 흐름](docs/project-workflow.md) · [서지 검증](docs/metadata-verification.md) · [내 위키 공개](docs/publish-your-wiki.md) · [그림](docs/figures.md) · [예약 점검](docs/scheduled-checks.md) · [기술 변경 이력](docs/changelog.md)
 
 ## 릴리스 기록
+
+### v0.5.0
+
+- 위키에 이론·방법론 구역 추가.
+- 그림 모으기와 게시 권리 기록: 내가 확인한 그림만 게시.
+- 예약할 수 있는 읽기 전용 점검: 원문이 공개될 상태면 경고.
+- 원문 없이 내 위키 공개하기(`--no-sources`, `release_check.py --site`).
 
 ### v0.4.1
 

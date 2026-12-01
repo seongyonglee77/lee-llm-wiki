@@ -5,7 +5,7 @@ synthesis-links.json, this script propagates the connections to every
 affected file in a single deterministic pass:
 
     1. build_wiki            — wiki/{stem}.md (paper page + Synthesis Links)
-    2. build_synthesis_links — overviews/concepts/projects/questions Related Papers
+    2. build_synthesis_links — overviews/concepts/theories/methods/projects/questions Related Papers
     3. sync_related_metadata — card YAML related block
 
 Usage:

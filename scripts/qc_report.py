@@ -7,11 +7,12 @@ from pathlib import Path
 
 from llm_wiki_common import add_root_arg, iter_cards, load_registry, read_yaml_md, utc_now
 from filename_normalizer import canonical_stem_from_metadata, valid_filename_keywords
-from synthesis_map import synthesis_links_for
+from figures import check as figure_check
+from synthesis_map import CATEGORIES, synthesis_links_for
 from verify_metadata import metadata_digest
 
 
-def qc_report(root: Path) -> dict:
+def qc_report(root: Path, write: bool = True) -> dict:
     rows = load_registry(root)
     config_path = root / "wiki-config.json"
     try:
@@ -130,17 +131,22 @@ def qc_report(root: Path) -> dict:
             related_section = body.split("## Related Synthesis Pages", 1)[1].split("## Related Links", 1)[0]
             if not any(f"../wiki/{category}/" in related_section for category in ("overviews", "concepts")):
                 issues.append({"record_id": data.get("record_id", f"paper:{card.stem}"), "type": "incomplete_synthesis_links", "missing_categories": ["overviews_or_concepts"]})
+    issues.extend({"type": "figure_record", "message": item} for item in figure_check(root))
     markdown_files = list(root.rglob("*.md"))
     targets = {p.resolve().with_suffix("") for p in markdown_files}
     for page in markdown_files:
         text = page.read_text(encoding="utf-8")
-        if page.parent.name in {"concepts", "overviews", "projects", "questions"} and page.name != "index.md" and len(text.strip()) < 150:
+        if page.parent.name in CATEGORIES and page.parent.parent.name == "wiki" and page.name != "index.md" and len(text.strip()) < 150:
             issues.append({"type": "empty_synthesis_page", "path": str(page.relative_to(root))})
         for target in re.findall(r"\[\[([^\]|#]+)", text):
+            if target.startswith("figure:"):
+                continue  # checked against the figure record above
             resolved = (page.parent / target).resolve()
             if resolved not in targets:
                 issues.append({"type": "broken_wikilink", "path": str(page.relative_to(root)), "target": target})
     report = {"generated_at": utc_now(), "record_count": len(rows), "issue_count": len(issues), "issues": issues}
+    if not write:
+        return report
     (root / "qc").mkdir(exist_ok=True)
     (root / "qc" / "qc_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     md = ["# QC Report", "", f"- Generated at: `{report['generated_at']}`", f"- Records: `{len(rows)}`", f"- Issues: `{len(issues)}`", ""]

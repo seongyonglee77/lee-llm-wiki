@@ -105,11 +105,15 @@ discover inbox PDFs
   -> report success, failure, duplicate, excluded, and needs-review items
 ```
 
-The rebuild step also maintains `wiki/{overviews,concepts,projects,questions}/index.md` navigation pages without replacing their curated introductions. It appends newly created pages, and QC must resolve every wikilink to an actual Markdown file; a visible link with a missing target is a failure.
+The rebuild step also maintains `wiki/{overviews,concepts,theories,methods,projects,questions}/index.md` navigation pages without replacing their curated introductions. `theories/` and `methods/` pages start from `templates/template-wiki-theory.md` and `templates/template-wiki-method.md`, are created only when a paper supports them, and are optional links. It appends newly created pages, and QC must resolve every wikilink to an actual Markdown file; a visible link with a missing target is a failure.
+
+Figures follow `docs/figures.md`: originals stay in git-ignored `figures/`, `registry/figures.json` records the publication rights, and only figures a person cleared are copied into `wiki-site/figures/`.
 
 The optional static web layer lives in `wiki-site/`. It is generated from `wiki/`, `cards/`, and `sources/` by `scripts/build_html_site.py`, must remain separate from canonical Markdown, and must be safe to publish through GitHub Pages. Rebuild it after wiki, card, or source changes and verify that generated local HTML links and assets resolve.
 
 Deep-summary contract: keep the card structure (YAML, `# Quick Card`, `# Structured Summary`, `# Deep Summary`) of `templates/template-paper-summary.md`. The Deep Summary is quotation-based: at least three substantive claims each for Theory & Literature Review, Findings and Discussion (or a coverage note when the source cannot support them), each with an exact quotation checked against the parsed source. Evidence JSON must also give `detail_quotes` for gaps_and_research_questions, theoretical_framework, methodology, limitations and conclusion (a verified quotation each, or `no_quote_reason`), one-line `source_coverage`, and 1-5 `critical_notes` that are the reader's assessment, never the authors' claims. Do not invent quotations or page numbers.
+
+`scripts/health_check.py` is the read-only check that can be scheduled (`docs/scheduled-checks.md`). Register or remove scheduled tasks only when the user asks.
 
 Use `scripts/ingest_batch.py` for deterministic file operations. LLM judgment is used for improving summaries after source extraction; scripts do not call another LLM.
 

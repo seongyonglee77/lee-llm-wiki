@@ -4,6 +4,7 @@
     python scripts/release_check.py                      # audit the tracked files
     python scripts/release_check.py --run-tests          # also run the tests
     python scripts/release_check.py --forbid-file FILE   # also reject your own private words
+    python scripts/release_check.py --site               # publishing YOUR OWN wiki (cards allowed)
 
 The forbid file stays on your computer (one word or phrase per line, # for comments).
 Put your e-mail address, real folder names and anything else that must never appear.
@@ -13,12 +14,19 @@ This script only reads. It never commits or pushes.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-CONTENT_DIRS = ("inbox", "papers", "sources", "cards", "wiki-site/sources", "wiki-site/cards", "logs")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from figures import load_figures, publishable  # noqa: E402
+
+CONTENT_DIRS = ("inbox", "papers", "sources", "cards", "figures", "wiki-site/sources", "wiki-site/cards", "wiki-site/figures", "logs")
+# Your own wiki may publish cards, wiki pages and cleared figures, never PDFs, parsed full text or collected originals.
+SITE_CONTENT_DIRS = ("inbox", "papers", "sources", "figures", "wiki-site/sources", "logs")
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".tif", ".tiff", ".bmp")
 PLACEHOLDERS = (".gitkeep", "index.html", "index.md", "README.md")
 FORBIDDEN_SUFFIXES = (".pdf", ".docx", ".pptx", ".xlsx", ".zip", ".bak", ".sqlite", ".db")
 SECRET_RE = re.compile(
@@ -47,14 +55,22 @@ def tracked_files(root: Path) -> list[str]:
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and not skip & set(p.parts))
 
 
-def audit(root: Path, forbidden: list[str] | None = None) -> list[str]:
+def audit(root: Path, forbidden: list[str] | None = None, site: bool = False) -> list[str]:
     problems: list[str] = []
     files = tracked_files(root)
+    cleared = cleared_figure_digests(root) if site else set()
     for name in files:
         lowered = name.casefold()
         parts = name.split("/")
-        if any(name.startswith(folder + "/") for folder in CONTENT_DIRS) and parts[-1] not in PLACEHOLDERS:
+        if site and name.startswith("wiki-site/") and name.endswith(".html"):
+            page = (root / name).read_text(encoding="utf-8", errors="replace")
+            if re.search(r'href="[^"]*sources/[^"]+\.html"', page):
+                problems.append(f"links to unpublished full text (rebuild with --no-sources): {name}")
+        if any(name.startswith(folder + "/") for folder in (SITE_CONTENT_DIRS if site else CONTENT_DIRS)) and parts[-1] not in PLACEHOLDERS:
             problems.append(f"content file in a data folder: {name}")
+        if site and lowered.endswith(IMAGE_SUFFIXES) and name.startswith(("wiki/", "cards/", "wiki-site/")):
+            if not (name.startswith("wiki-site/figures/") and hashlib.sha256((root / name).read_bytes()).hexdigest() in cleared):
+                problems.append(f"image without cleared publication rights: {name}")
         if lowered.endswith(FORBIDDEN_SUFFIXES):
             problems.append(f"file type that must not be published: {name}")
         if parts[-1].startswith(".env") and parts[-1] != ".env.example":
@@ -78,14 +94,22 @@ def audit(root: Path, forbidden: list[str] | None = None) -> list[str]:
     agents = root / "AGENTS.md"
     if agents.is_file() and INSTALL_MARK in agents.read_text(encoding="utf-8", errors="replace"):
         problems.append("AGENTS.md still has a Local installation block with this computer's paths")
+    if site:
+        return list(dict.fromkeys(problems))
     works = root / "registry" / "works.jsonl"
     if works.is_file() and works.read_text(encoding="utf-8").strip():
         problems.append("registry/works.jsonl is not empty")
+    if (root / "registry" / "figures.json").is_file() and load_figures(root):
+        problems.append("registry/figures.json is not empty")
     bib = root / "refs.bib"
     if bib.is_file() and re.search(r"^@\w+\{", bib.read_text(encoding="utf-8"), re.M):
         problems.append("refs.bib contains entries")
     problems += version_problems(root)
     return list(dict.fromkeys(problems))
+
+
+def cleared_figure_digests(root: Path) -> set[str]:
+    return {str(entry.get("sha256")) for entry in load_figures(root) if publishable(root, entry)}
 
 
 def version_problems(root: Path) -> list[str]:
@@ -109,13 +133,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", help="Folder to audit; default is the folder containing this script.")
     parser.add_argument("--forbid-file", help="Private words that must not appear.")
     parser.add_argument("--run-tests", action="store_true")
+    parser.add_argument("--site", action="store_true", help="Audit your own wiki before publishing it.")
     args = parser.parse_args(argv)
     root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[1]
     forbidden = read_forbidden(Path(args.forbid_file).expanduser()) if args.forbid_file else []
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    problems = audit(root, forbidden)
+    problems = audit(root, forbidden, site=args.site)
     print(f"audited {len(tracked_files(root))} files; private words checked: {len(forbidden)}")
+    if args.site:
+        cards = [n for n in tracked_files(root) if n.startswith("cards/") and n.endswith(".md")]
+        print(f"  review yourself: {len(cards)} card(s) with quotations will be public; check quotation length")
+        shown = [n for n in tracked_files(root) if n.startswith("wiki-site/figures/")]
+        if shown:
+            print(f"  review yourself: {len(shown)} figure(s) will be public; each was marked cleared in registry/figures.json")
     for item in problems:
         print("  FAIL", item)
     if args.run_tests:

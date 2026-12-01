@@ -59,6 +59,16 @@ class ReleaseCheckTests(unittest.TestCase):
         for expected in ("Local installation block", "refs.bib contains entries", "version differs"):
             self.assertIn(expected, found)
 
+    def test_site_profile_allows_cards_but_never_full_text(self):
+        self.write("cards/2024_Alpha_Study.md", "# Quick Card\n")
+        self.write("wiki-site/cards/2024_Alpha_Study.html", '<a href="../wiki/index.html">wiki</a>\n')
+        self.assertEqual("\n".join(release_check.audit(self.root, site=True)), "")
+        self.write("sources/2024_Alpha_Study.md", "full text\n")
+        self.write("wiki-site/wiki/2024_Alpha_Study.html", '<a href="../sources/2024_Alpha_Study.html">text</a>\n')
+        found = "\n".join(release_check.audit(self.root, site=True))
+        self.assertIn("content file in a data folder: sources/2024_Alpha_Study.md", found)
+        self.assertIn("links to unpublished full text", found)
+
     def test_placeholder_paths_are_allowed(self):
         self.write("docs/e.md", "put it in /home/<name>/wiki or C:\\Users\\<name>\\wiki\n")
         self.assertEqual(self.problems(), "")

@@ -19,7 +19,7 @@ class SynthesisLink(TypedDict, total=False):
     relation: str
 
 
-CATEGORIES = ("overviews", "concepts", "projects", "questions")
+CATEGORIES = ("overviews", "concepts", "theories", "methods", "projects", "questions")
 
 
 def _registry(root: Path) -> dict[str, Any]:

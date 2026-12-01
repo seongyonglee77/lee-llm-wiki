@@ -2,7 +2,7 @@
 
 Language: [English README (EN)](README.md) · **한국어 (KO)**
 
-Release: **v0.5.1**
+Release: **v0.6.0**
 
 논문 PDF를 넣으면 **원문, 근거가 달린 요약카드, 연결된 위키, 참고문헌, 정적 웹**이 만들어지는 `llm-wiki` 템플릿입니다. 그리고 **어느 연구 프로젝트 폴더에서든** 그 DB를 찾아 쓸 수 있습니다. 이 저장소에는 논문이나 요약 기록이 들어 있지 않습니다.
 
@@ -102,7 +102,7 @@ python scripts/db_research.py all "teacher agency generative AI" "teacher autono
 
 ## 이론·방법론 페이지, 그림, 예약 점검
 
-- **이론·방법론:** `wiki/theories/`, `wiki/methods/`에 내 논문들이 이론과 방법을 어떻게 썼는지 모읍니다. "이 이론을 쓴 논문들로 이론 페이지를 만들어 줘"라고 말합니다.
+- **이론·방법론:** ingest할 때마다 그 논문이 쓴 이론(teacher agency, activity theory처럼 이름이 있는 큰 이론틀)과 연구방법을 기록합니다. `wiki/theories/`, `wiki/methods/` 페이지가 자동으로 만들어져 각 논문이 어떻게 썼는지 나열되고, 두 목차에는 논문 수 순서의 전체 목록이 생깁니다. 항목마다 원문과 대조한 인용문이 붙습니다. 예전에 요약한 논문은 "예전 논문들에도 이론과 방법을 달아 줘"라고 말합니다.
 - **그림:** 모은 그림은 내 컴퓨터에만 남습니다. **내가** 라이선스와 근거를 확인해 이름을 남긴 그림만 출처·라이선스와 함께 웹에 나옵니다. [그림 안내](docs/figures.md)
 - **예약 점검:** `health_check.py`는 DB를 읽기만 하고 `logs/checks/`에 보고합니다. push하면 공개될 원문도 알려 줍니다. Windows 예약은 `scripts/schedule_checks.ps1`로 먼저 미리보기합니다. [예약 점검](docs/scheduled-checks.md)
 - **내 웹사이트:** [내 위키 공개하기](docs/publish-your-wiki.md)
@@ -132,6 +132,12 @@ python scripts/build_html_site.py --output wiki-site
 [설치와 도구](docs/research-tools-setup.md) · [프로젝트 작업 흐름](docs/project-workflow.md) · [서지 검증](docs/metadata-verification.md) · [내 위키 공개](docs/publish-your-wiki.md) · [그림](docs/figures.md) · [예약 점검](docs/scheduled-checks.md) · [기술 변경 이력](docs/changelog.md)
 
 ## 릴리스 기록
+
+### v0.6.0
+
+- ingest할 때마다 논문의 이론과 방법을 원문 인용과 함께 기록하고, `wiki/theories/`, `wiki/methods/` 페이지와 목록을 자동으로 만듭니다. 이전에는 선택 사항이라 대부분 비어 있었습니다.
+- `scripts/zone_terms.py`: 다시 쓸 이름 보기, 태그가 없는 논문 찾기, 예전 논문에 달기(미리보기 먼저). QC가 빠진 태그와 같은 이름의 중복 페이지를 알려 줍니다.
+- 수정: 전체를 다시 만들 때 잠긴 카드의 연결 정보까지 고쳐 쓰던 문제.
 
 ### v0.5.1
 

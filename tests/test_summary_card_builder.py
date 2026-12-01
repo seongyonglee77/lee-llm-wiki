@@ -96,6 +96,10 @@ class SummaryCardBuilderTests(unittest.TestCase):
                 "conclusion": [{"quote": "The authors recommend contextual support.", "page": 3, "verification": "source_page"}],
             },
             "relevance": "Useful for testing citation-grounded cards.",
+            "theories_none_reason": "The source names no theory.",
+            "methods": [{"name": "Interview Study", "how_used": "Reads interviews to see whether learning transferred.",
+                         "quote": "Interviews showed stronger transfer.",
+                         "definition": "Collects participants' own accounts in interviews and analyses what they report."}],
         }
 
     def test_builds_deep_summary_only_from_verified_quotes(self):
@@ -143,6 +147,35 @@ class SummaryCardBuilderTests(unittest.TestCase):
         self.assertIn("## Critical Notes", body)
         for heading in ("# Quick Card", "# Structured Summary", "# Deep Summary"):
             self.assertIn(heading, body)
+
+    def test_a_summary_cannot_skip_theories_or_methods(self):
+        source = self.root / "sources" / "sample.md"
+        before = source.read_bytes()
+        for zone, drop in (("theories", ("theories_none_reason",)), ("methods", ("methods",))):
+            evidence = self.evidence()
+            for key in drop:
+                del evidence[key]
+            with self.assertRaisesRegex(ValueError, f"{zone} is required"):
+                summary_builder.build_summary_card(self.root, source, evidence)
+        invented = self.evidence()
+        invented["methods"][0]["quote"] = "An invented sentence about surveys."
+        with self.assertRaisesRegex(ValueError, "was not found in the parsed source"):
+            summary_builder.build_summary_card(self.root, source, invented)
+        self.assertEqual(source.read_bytes(), before)
+        self.assertEqual(list((self.root / "cards").glob("*.md")), [])
+        self.assertFalse((self.root / "wiki" / "methods").exists())
+
+    def test_a_summary_creates_the_method_page_and_links_the_card(self):
+        card = summary_builder.build_summary_card(self.root, self.root / "sources" / "sample.md", self.evidence())
+        page = self.root / "wiki" / "methods" / "interview-study.md"
+        self.assertIn("## What question it answers", page.read_text(encoding="utf-8"))
+        data, body = summary_builder.read_yaml_md(card)
+        self.assertEqual(data["related"]["methods"], ["wiki/methods/interview-study"])
+        self.assertIn("[[../wiki/methods/interview-study|Interview Study]]", body)
+        links = json.loads((self.root / "registry" / "synthesis-links.json").read_text(encoding="utf-8"))
+        record = links["papers"][data["stem"]]
+        self.assertEqual(record["theories_none_reason"], "The source names no theory.")
+        self.assertEqual(record["methods"][0]["quote"], "Interviews showed stronger transfer.")
 
     def test_template_uses_the_consolidated_yaml_schema(self):
         data, _ = summary_builder.read_yaml_md(ROOT / "templates" / "template-paper-summary.md")

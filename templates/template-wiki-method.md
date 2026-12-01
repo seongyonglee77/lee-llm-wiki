@@ -1,3 +1,7 @@
+<!-- Pages are created at ingest with a name, a definition and the list of papers (scripts/zone_terms.py).
+     Use these sections when you develop a page. Keep the first heading, any 'Aliases:' line and the
+     generated Related Papers block. -->
+
 # <Method name>
 
 ## What question it answers

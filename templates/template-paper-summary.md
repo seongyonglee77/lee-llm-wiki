@@ -96,6 +96,8 @@ related:
 
 Evidence JSON: `detail_quotes.<item>` is a list of `{"quote", "page", "verification"}` or `{"no_quote_reason"}`; `source_coverage` is one line; `critical_notes` holds 1-5 short lines.
 
+Theories and methods (required): `theories` and `methods` are lists of `{"name", "how_used", "quote"}` (a new name also needs `definition`; `aliases` is optional), or give `theories_none_reason` / `methods_none_reason`. Theories are big named frameworks the study builds on or tests, not narrow constructs or passing mentions; methods are the ones the study actually used. Reuse names from `python scripts/zone_terms.py list`.
+
 ### Deep-summary extraction standard (mandatory)
 
 Deep summary means a sufficiently detailed reconstruction of the paper's reasoning, evidence, and implications—not a short abstract or a list of generic takeaways. Extract as much source-grounded detail as the paper supports, especially for **Theory & Literature Review**, **Findings/Results**, and **Discussion/Implications**. For each of these major sections, provide:

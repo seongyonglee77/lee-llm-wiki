@@ -1,5 +1,15 @@
 # Technical change log
 
+## 2026-12-01: v0.6.0 theories and methods at every ingest
+
+- `fill_summary_cards.py` requires `theories` and `methods` (or a reason for none) in the evidence JSON, verifies each
+  quote against the parsed source before any rename or write, and applies them through `scripts/zone_terms.py`: existing
+  pages are reused by title, slug or `Aliases:` line (case, punctuation and plurals ignored); a new name needs a definition.
+- Zone indexes carry a generated list sorted by paper count; `rebuild_all.py` and `build_indexes.py` keep it current.
+- `zone_terms.py apply` tags earlier papers all-or-nothing, previews unless `--apply`, and keeps relations already curated.
+- QC: `theory_method_missing`, `missing_synthesis_page`, `duplicate_zone_term`.
+- `sync_related_metadata.py` leaves locked cards unchanged.
+
 ## 2026-12-01: v0.5.1 QC ignores logs/
 
 - QC no longer reads Markdown under `logs/`: backup copies there were reported as broken links.

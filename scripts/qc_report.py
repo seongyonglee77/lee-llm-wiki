@@ -9,6 +9,7 @@ from llm_wiki_common import add_root_arg, iter_cards, load_registry, read_yaml_m
 from filename_normalizer import canonical_stem_from_metadata, valid_filename_keywords
 from figures import check as figure_check
 from synthesis_map import CATEGORIES, synthesis_links_for
+from zone_terms import ZONES, duplicate_terms, read_links
 from verify_metadata import metadata_digest
 
 
@@ -41,6 +42,9 @@ def qc_report(root: Path, write: bool = True) -> dict:
     for doi, ids in dois.items():
         if len(ids) > 1:
             issues.append({"type": "duplicate_doi", "doi": doi, "record_ids": ids})
+    zone_records = read_links(root)["papers"]
+    for zone, first, second in duplicate_terms(root):
+        issues.append({"type": "duplicate_zone_term", "zone": zone, "pages": [first, second]})
     for card in iter_cards(root):
         data, body = read_yaml_md(card)
         rid = data.get("record_id", f"paper:{card.stem}")
@@ -96,8 +100,14 @@ def qc_report(root: Path, write: bool = True) -> dict:
         mapped_links = synthesis_links_for(root, card.stem)
         if not any(item["category"] in {"overviews", "concepts"} for item in mapped_links):
             issues.append({"record_id": data.get("record_id", f"paper:{card.stem}"), "type": "synthesis_orphan", "message": "A summarized paper must link to at least one overview or concept page."})
+        for zone in ZONES:
+            record = zone_records.get(card.stem) or {}
+            if not record.get(zone) and not record.get(f"{zone}_none_reason"):
+                issues.append({"record_id": data.get("record_id", f"paper:{card.stem}"), "type": "theory_method_missing", "zone": zone, "message": f"Name the {zone} this paper uses, or say why it has none (scripts/zone_terms.py)."})
         for item in mapped_links:
             synthesis_page = root / "wiki" / f"{item['path']}.md"
+            if item["category"] in ZONES and not synthesis_page.exists():
+                issues.append({"record_id": data.get("record_id", f"paper:{card.stem}"), "type": "missing_synthesis_page", "target": item["path"]})
             if synthesis_page.exists():
                 synthesis_text = synthesis_page.read_text(encoding="utf-8")
                 if not re.search(rf"\[\[\.\./{re.escape(card.stem)}(?:\||\]\])", synthesis_text):

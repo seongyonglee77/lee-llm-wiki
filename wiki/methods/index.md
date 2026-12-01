@@ -1,5 +1,5 @@
 # Methods
 
-Method pages explain the designs and analysis approaches that papers in this DB use: which question
-each one answers, how it is run and reported, and its limits.
-Create a page from `templates/template-wiki-method.md` only when at least one paper here uses the method.
+Method pages are for the research designs and analysis approaches that papers in this DB actually used.
+A page is created at ingest when a paper first uses the method; the list below and the papers on each
+page are kept up to date automatically. `templates/template-wiki-method.md` shows how to develop a page.

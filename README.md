@@ -2,7 +2,7 @@
 
 Language: **English (EN)** · [한국어 README (KO)](README.ko.md)
 
-Release: **v0.5.1**
+Release: **v0.6.0**
 
 A `llm-wiki` template: drop in paper PDFs and get **parsed text, quotation-grounded summary cards, a linked wiki, a bibliography and a static site**. You can then search that database **from any research project folder**. This repository contains no papers or summary records.
 
@@ -100,7 +100,7 @@ Keep research projects **outside** the database. By default `project-init` creat
 
 ## Theory and method pages, figures, scheduled checks
 
-- **Theories and methods:** `wiki/theories/` and `wiki/methods/` collect how your papers use a theory or a design. Say *"make a theory page for ... from the papers that use it"*.
+- **Theories and methods:** every ingest records which theories (big named frameworks such as teacher agency or activity theory) and which methods a paper uses. Pages in `wiki/theories/` and `wiki/methods/` are created automatically and show how each paper uses them, and the two index pages list them all by paper count. Each tag carries a quotation checked against the parsed text. For papers summarized earlier, say *"tag my earlier papers with theories and methods"*.
 - **Figures:** collected figures stay on your computer. Only the ones **you** cleared (licence, evidence, your name) appear on the web, with source and licence. See [figures](docs/figures.md).
 - **Scheduled checks:** `health_check.py` reads the database and reports into `logs/checks/`, including full text that a push would publish. Preview the Windows schedule with `scripts/schedule_checks.ps1`; see [scheduled checks](docs/scheduled-checks.md).
 - **Your own website:** [publish your wiki](docs/publish-your-wiki.md).
@@ -132,6 +132,12 @@ python scripts/release_check.py           # maintainers: audit before publishing
 [Setup and tools](docs/research-tools-setup.md) · [Project workflow](docs/project-workflow.md) · [Metadata verification](docs/metadata-verification.md) · [Publish your wiki](docs/publish-your-wiki.md) · [Figures](docs/figures.md) · [Scheduled checks](docs/scheduled-checks.md) · [Changelog](docs/changelog.md)
 
 ## Releases
+
+### v0.6.0
+
+- Every ingest now records each paper's theories and methods, with a checked quotation, and creates and lists the pages in `wiki/theories/` and `wiki/methods/`. Before, the two zones were optional and mostly stayed empty.
+- `scripts/zone_terms.py`: list names to reuse, find papers without tags, and tag earlier papers (preview first). QC reports missing tags and two pages with the same name.
+- Fixed: a full rebuild rewrote the relationship block of locked cards.
 
 ### v0.5.1
 

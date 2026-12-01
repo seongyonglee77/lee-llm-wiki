@@ -24,6 +24,7 @@ from llm_wiki_common import add_root_arg, iter_cards, read_yaml_md
 from build_wiki import build_wiki
 from build_synthesis_links import build_synthesis_links
 from sync_related_metadata import sync_card
+from zone_terms import update_zone_lists
 from build_html_site import build as build_html_site
 
 
@@ -50,19 +51,18 @@ def rebuild_all(root: Path, stem: str | None = None) -> dict[str, int]:
     # Stage 2: rebuild synthesis reverse links (always full — links cascade)
     stats["synthesis_pages"] = build_synthesis_links(root)
 
-    # Stage 3: sync card YAML related metadata
+    # Stage 3: sync card YAML related metadata (locked cards are left as they are)
     if stem:
         card = root / "cards" / f"{stem}.md"
         if card.exists():
-            sync_card(root, card)
-            stats["cards_synced"] = 1
+            stats["cards_synced"] = int(sync_card(root, card))
         else:
             stats["cards_synced"] = 0
     else:
-        cards = list(iter_cards(root))
-        for card in cards:
-            sync_card(root, card)
-        stats["cards_synced"] = len(cards)
+        stats["cards_synced"] = sum(sync_card(root, card) for card in iter_cards(root))
+
+    # The theory and method indexes list every page with its paper count.
+    stats["zone_lists"] = update_zone_lists(root)
 
     # Rebuild the presentation AFTER the final summary/synthesis, not just
     # after provisional PDF extraction. Canonical Markdown remains untouched.

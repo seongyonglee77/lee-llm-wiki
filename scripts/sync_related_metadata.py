@@ -8,8 +8,11 @@ from llm_wiki_common import add_root_arg, iter_cards, read_yaml_md, write_yaml_m
 from synthesis_map import related_metadata, render_links
 
 
-def sync_card(root: Path, card: Path) -> None:
+def sync_card(root: Path, card: Path) -> bool:
+    """Refresh one card's relationship block. A locked card is never rewritten."""
     data, body = read_yaml_md(card)
+    if data.get("metadata_status") == "locked":
+        return False
     stem = str(data.get("stem") or card.stem)
     data["related"] = related_metadata(root, stem)
     data.pop("review_log", None)
@@ -29,6 +32,7 @@ def sync_card(root: Path, card: Path) -> None:
     else:
         body = body.rstrip() + "\n\n" + section + "\n"
     write_yaml_md(card, data, body)
+    return True
 
 
 def main() -> int:
@@ -37,9 +41,8 @@ def main() -> int:
     args = parser.parse_args()
     root = Path(args.root).resolve() if args.root else Path.cwd().resolve()
     cards = list(iter_cards(root))
-    for card in cards:
-        sync_card(root, card)
-    print(f"synchronized {len(cards)} cards")
+    synced = sum(sync_card(root, card) for card in cards)
+    print(f"synchronized {synced} cards; {len(cards) - synced} locked card(s) left unchanged")
     return 0
 
 

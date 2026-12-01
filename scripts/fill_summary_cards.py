@@ -17,6 +17,7 @@ from llm_wiki_common import add_root_arg, read_yaml_md, slugify, write_yaml_md
 from filename_normalizer import valid_filename_keywords
 from rekey_record import rekey_record
 from synthesis_map import related_metadata, render_links
+from zone_terms import apply_terms, validate_terms
 from verify_metadata import normalize_doi, save_report, validate_publisher_check, verification_result
 
 REQUIRED_EVIDENCE_SECTIONS = ("Theory & Literature Review", "Findings", "Discussion")
@@ -420,6 +421,8 @@ def build_summary_card(root: Path, source: Path, evidence: dict[str, Any]) -> Pa
     sections = validate_evidence(evidence, source_body)
     quoted = validate_detail_quotes(evidence, source_body)
     critical_notes = validate_critical_notes(evidence.get("critical_notes"))
+    # Every summarized paper names its theories and methods (or says why it has none).
+    terms = validate_terms(root, evidence, source_body)
     coverage = require_string(evidence.get("source_coverage"), "source_coverage")
     # Surface a missing publisher handoff directly before filename checks can
     # mask it; no summary write or rekey may happen without publisher evidence.
@@ -475,6 +478,8 @@ def build_summary_card(root: Path, source: Path, evidence: dict[str, Any]) -> Pa
     data["metadata_authority"] = "publisher_page" if publisher_check["status"] == "verified" else "publisher_pdf"
     data["provenance"].update({"metadata_checked_at": metadata_check["checked_at"], "metadata_sources": [url for url in (metadata_check["crossref"].get("url"), publisher_check.get("url")) if url]})
     data["summary"].update({"level": "deep", "status": "summarized", "structure_policy": "source_structure", "source_coverage": coverage})
+    # Pages and links first, so the card and its wiki node already show them.
+    apply_terms(root, stem, terms)
     data["related"] = related_metadata(root, stem)
     every_quote = [item for section in sections for item in section["claims"]]
     every_quote += [item for entry in quoted.values() for item in entry["quotes"]]

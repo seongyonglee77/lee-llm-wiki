@@ -7,20 +7,22 @@ from pathlib import Path
 
 from llm_wiki_common import add_root_arg, load_registry
 from synthesis_map import CATEGORIES
+from zone_terms import update_zone_lists
 
 # Zones added after the first release: older databases get the folder and its introduction on the next rebuild.
 NEW_ZONE_INTROS = {
     "theories": """# Theories
 
-Theory pages explain the theoretical lenses that papers in this DB use: what each one claims,
-its core constructs, how different papers apply it, and where they disagree.
-Create a page from `templates/template-wiki-theory.md` only when at least one paper here uses the theory.
+Theory pages are for the big, named theories and theoretical frameworks that papers in this DB build on,
+such as teacher agency, self-directed learning or activity theory. Narrower ideas belong in `concepts/`.
+A page is created at ingest when a paper first uses the theory; the list below and the papers on each
+page are kept up to date automatically. `templates/template-wiki-theory.md` shows how to develop a page.
 """,
     "methods": """# Methods
 
-Method pages explain the designs and analysis approaches that papers in this DB use: which question
-each one answers, how it is run and reported, and its limits.
-Create a page from `templates/template-wiki-method.md` only when at least one paper here uses the method.
+Method pages are for the research designs and analysis approaches that papers in this DB actually used.
+A page is created at ingest when a paper first uses the method; the list below and the papers on each
+page are kept up to date automatically. `templates/template-wiki-method.md` shows how to develop a page.
 """,
 }
 
@@ -38,6 +40,7 @@ def build_indexes(root: Path) -> None:
         lines.append(f"- [[../wiki/{stem}|{title}]] - `@{key}` - `{status}`")
     (root / "indexes" / "papers.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     _ensure_wiki_navigation_indexes(root)
+    update_zone_lists(root)
 
 
 def _ensure_wiki_navigation_indexes(root: Path) -> None:
